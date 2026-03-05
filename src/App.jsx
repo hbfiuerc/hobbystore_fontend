@@ -13,7 +13,8 @@ import AdminProductPage from './pages/admin/AdminProductPage';
 import AdminOrderPage from './pages/admin/AdminOrderPage';
 import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage';
 import AdminUserPage from './pages/admin/AdminUserPage';
-
+import SearchPage from './pages/SearchPage';
+import CartPage from './pages/CartPage';
 
 
 function App() {
@@ -26,7 +27,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
-            <Route path="/product/:id" element={<ProductDetailPage />} />
+            <Route path="/products/:id" element={<ProductDetailPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/my-orders" element={<MyOrdersPage />} />
             <Route path="/order/:id" element={<OrderDetailPage />} />
@@ -36,8 +37,9 @@ function App() {
             <Route path="/admin/orders" element={<AdminOrderPage />} />
             <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
             <Route path="/admin/users" element={<AdminUserPage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/cart" element={<CartPage />} />
             {/* Sau này thêm các route khác vào đây */}
-            <Route path="/login" element={<h2 className="text-center mt-5">Trang Login (Đang làm)</h2>} />
           </Routes>
         </main>
         <footer className="bg-dark text-white text-center py-3">

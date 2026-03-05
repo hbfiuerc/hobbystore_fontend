@@ -11,44 +11,42 @@ const ProductDetailPage = () => {
     const [loading, setLoading] = useState(true);
     const [quantity, setQuantity] = useState(1);
     const [mainImage, setMainImage] = useState(''); // Ảnh đang hiển thị to
-    const [lang, setLang] = useState('vi'); // Có thể lấy từ Context nếu muốn đồng bộ toàn web
+    const [lang, setLang] = useState('vi'); 
 
     useEffect(() => {
+        const fetchProductDetail = async () => {
+            try {
+                setLoading(true);
+                const response = await api.get(`/products/${id}?lang=${lang}`);
+                const data = response.data;
+                setProduct(data);
+                
+                // Mặc định hiển thị ảnh thumbnail, nếu không có thì dùng ảnh demo
+                setMainImage(data.thumbnail || "https://placehold.co/400x400?text=No+Image");
+            } catch (error) {
+                console.error("Lỗi:", error);
+                alert("Không tìm thấy sản phẩm!");
+                navigate('/');
+            } finally {
+                setLoading(false);
+            }
+        };
+
         fetchProductDetail();
     }, [id, lang]);
-
-    const fetchProductDetail = async () => {
-        try {
-            setLoading(true);
-            const response = await api.get(`/products/${id}?lang=${lang}`);
-            const data = response.data;
-            setProduct(data);
-            
-            // Mặc định hiển thị ảnh thumbnail
-            setMainImage(data.thumbnail || "https://placehold.co/400x400?text=No+Image");
-        } catch (error) {
-            console.error("Lỗi:", error);
-            alert("Không tìm thấy sản phẩm!");
-            navigate('/');
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const handleAddToCart = () => {
         // Logic Đơn giản: Lưu vào LocalStorage
         const cartItem = {
             productId: product.id,
-            name: product.name,
-            price: product.price_vnd,
-            thumbnail: product.thumbnail,
+            name: product.name || "Sản phẩm",
+            price: product.price_vnd || 0,
+            thumbnail: product.thumbnail || "https://placehold.co/100x100?text=No+Image",
             quantity: parseInt(quantity)
         };
 
-        // Lấy giỏ hàng cũ
         let cart = JSON.parse(localStorage.getItem('cart')) || [];
         
-        // Kiểm tra xem sản phẩm đã có trong giỏ chưa
         const existingItem = cart.find(item => item.productId === product.id);
         if (existingItem) {
             existingItem.quantity += parseInt(quantity);
@@ -56,95 +54,109 @@ const ProductDetailPage = () => {
             cart.push(cartItem);
         }
 
-        // Lưu lại
         localStorage.setItem('cart', JSON.stringify(cart));
         
-        // Thông báo và chuyển sang trang thanh toán (hoặc giỏ hàng)
-        const confirmCheckout = window.confirm("Đã thêm vào giỏ hàng! Bạn có muốn thanh toán ngay không?");
+        // Cập nhật lại Context Giỏ hàng nếu có, ở đây dùng tạm window.confirm
+        const confirmCheckout = window.confirm("Đã thêm vào giỏ hàng! Bạn có muốn đến giỏ hàng ngay không?");
         if (confirmCheckout) {
-            navigate('/checkout'); // Chúng ta sẽ làm trang này tiếp theo
+            navigate('/cart'); 
+            window.location.reload(); // Ép tải lại trang để Header cập nhật số lượng giỏ hàng
         }
     };
 
-    if (loading) return <Container className="text-center py-5"><Spinner animation="border" /></Container>;
+    if (loading) return <Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container>;
     if (!product) return null;
 
     return (
         <Container className="py-5">
-            {/* Nút chuyển ngữ nhanh ở trang chi tiết */}
-            <div className="d-flex justify-content-end mb-3">
-                 <Form.Select style={{width: '120px'}} value={lang} onChange={(e) => setLang(e.target.value)}>
-                    <option value="vi">Tiếng Việt</option>
-                    <option value="ja">日本語</option>
+            {/* Nút chuyển ngữ */}
+            <div className="d-flex justify-content-end mb-4">
+                 <Form.Select style={{width: '150px'}} value={lang} onChange={(e) => setLang(e.target.value)} className="shadow-sm">
+                    <option value="vi">🇻🇳 Tiếng Việt</option>
+                    <option value="ja">🇯🇵 日本語</option>
                 </Form.Select>
             </div>
 
-            <Row>
+            <Row className="g-5">
                 {/* CỘT TRÁI: HÌNH ẢNH */}
                 <Col md={6}>
-                    <div className="border rounded p-2 mb-3 d-flex justify-content-center bg-white">
-                        <Image src={mainImage} fluid style={{ maxHeight: '450px' }} />
+                    <div className="border rounded p-3 mb-3 d-flex justify-content-center bg-light shadow-sm">
+                        <Image src={mainImage} fluid style={{ maxHeight: '450px', objectFit: 'contain' }} />
                     </div>
-                    {/* List ảnh nhỏ (Giả sử API trả về list ảnh, ở đây demo dùng lại ảnh thumbnail) */}
+                    {/* List ảnh nhỏ */}
                     <div className="d-flex gap-2 overflow-auto">
                         <Image 
-                            src={product.thumbnail} 
+                            src={product.thumbnail || "https://placehold.co/400x400?text=No+Image"} 
                             thumbnail 
-                            style={{ width: '80px', height: '80px', cursor: 'pointer', borderColor: mainImage === product.thumbnail ? '#0d6efd' : '' }}
-                            onClick={() => setMainImage(product.thumbnail)}
+                            style={{ 
+                                width: '80px', height: '80px', cursor: 'pointer', objectFit: 'cover',
+                                borderColor: mainImage === product.thumbnail ? '#0d6efd' : '#dee2e6',
+                                borderWidth: mainImage === product.thumbnail ? '2px' : '1px'
+                            }}
+                            onClick={() => setMainImage(product.thumbnail || "https://placehold.co/400x400?text=No+Image")}
                         />
-                        {/* Nếu có thêm ảnh khác trong list images thì map ra đây */}
                     </div>
                 </Col>
 
                 {/* CỘT PHẢI: THÔNG TIN */}
                 <Col md={6}>
-                    <h2 className="fw-bold">{product.name}</h2>
-                    <p className="text-muted">Mã SP: {product.sku}</p>
+                    <h2 className="fw-bold mb-3">{product.name || "Chưa có tên"}</h2>
+                    <p className="text-muted mb-2">Mã SP: <span className="fw-bold">{product.sku || "N/A"}</span></p>
                     
-                    <h3 className="text-danger fw-bold my-3">
-                        {product.price_vnd.toLocaleString()} đ
-                        <small className="text-muted fs-6 ms-2 text-decoration-line-through">
-                            {(product.price_jpy * 200).toLocaleString()} đ
-                        </small>
+                    <h3 className="text-danger fw-bold my-4">
+                        {/* Bọc || 0 để phòng trường hợp price null */}
+                        {(product.price_vnd || 0).toLocaleString()} đ
+                        
+                        {/* Chỉ hiện quy đổi giá Yên nếu Backend có trả về price_jpy */}
+                        {product.price_jpy && (
+                            <small className="text-muted fs-6 ms-3 text-decoration-line-through">
+                                ~ {(product.price_jpy * 200).toLocaleString()} đ
+                            </small>
+                        )}
                     </h3>
 
-                    <div className="mb-3">
-                        Trạng thái: {' '}
+                    <div className="mb-4 d-flex align-items-center">
+                        <span className="me-2">Trạng thái:</span>
                         {product.status === 'IN_STOCK' ? (
-                            <Badge bg="success">Còn hàng</Badge>
+                            <Badge bg="success" className="fs-6 px-3 py-2">Có sẵn hàng</Badge>
                         ) : product.status === 'OUT_OF_STOCK' ? (
-                            <Badge bg="secondary">Hết hàng</Badge>
+                            <Badge bg="secondary" className="fs-6 px-3 py-2">Hết hàng</Badge>
                         ) : (
-                            <Badge bg="warning" text="dark">Đặt trước (Pre-order)</Badge>
+                            <Badge bg="warning" text="dark" className="fs-6 px-3 py-2">Pre-order</Badge>
                         )}
                     </div>
 
-                    <p>{product.description}</p>
+                    <p className="mb-4" style={{ lineHeight: '1.8' }}>
+                        {product.description || "Chưa có thông tin mô tả chi tiết cho sản phẩm này."}
+                    </p>
 
                     {/* Chọn số lượng */}
                     {product.status !== 'OUT_OF_STOCK' && (
-                        <div className="d-flex align-items-center mb-4">
+                        <div className="d-flex align-items-center mb-4 bg-light p-3 rounded">
                             <span className="me-3 fw-bold">Số lượng:</span>
                             <Form.Control 
                                 type="number" 
                                 min="1" 
-                                max={product.stock_quantity}
+                                max={product.stock_quantity || 1}
                                 value={quantity} 
                                 onChange={(e) => setQuantity(e.target.value)}
-                                style={{ width: '80px' }}
+                                style={{ width: '90px', textAlign: 'center' }}
                             />
-                            <span className="ms-3 text-muted">({product.stock_quantity} sản phẩm có sẵn)</span>
+                            <span className="ms-3 text-muted">
+                                ({product.stock_quantity || 0} sản phẩm trong kho)
+                            </span>
                         </div>
                     )}
 
-                    <div className="d-grid gap-2">
+                    <div className="d-grid gap-2 mt-4">
                         <Button 
                             variant="primary" 
                             size="lg" 
-                            disabled={product.status === 'OUT_OF_STOCK'}
+                            className="py-3 fw-bold"
+                            disabled={product.status === 'OUT_OF_STOCK' || (product.stock_quantity || 0) <= 0}
                             onClick={handleAddToCart}
                         >
+                            <i className="bi bi-cart-plus me-2"></i>
                             {product.status === 'PRE_ORDER' ? 'ĐẶT TRƯỚC NGAY' : 'THÊM VÀO GIỎ HÀNG'}
                         </Button>
                     </div>
