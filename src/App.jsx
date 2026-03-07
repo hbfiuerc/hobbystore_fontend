@@ -15,6 +15,7 @@ import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage';
 import AdminUserPage from './pages/admin/AdminUserPage';
 import SearchPage from './pages/SearchPage';
 import CartPage from './pages/CartPage';
+import Chatbot from './components/Chatbot';
 
 
 function App() {
@@ -40,12 +41,14 @@ function App() {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/cart" element={<CartPage />} />
             {/* Sau này thêm các route khác vào đây */}
+            
           </Routes>
         </main>
         <footer className="bg-dark text-white text-center py-3">
           &copy; 2026 Japanese Hobby Store - Graduation Project
         </footer>
       </div>
+      <Chatbot />
     </Router>
   );
 }
