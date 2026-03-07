@@ -1,198 +1,241 @@
 import { useState, useEffect, useContext } from 'react';
-import { Container, Row, Col, Form, Button, Card, ListGroup, Alert } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import { Container, Row, Col, Form, Button, Card, Alert, Spinner } from 'react-bootstrap';
+import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { AuthContext } from '../context/AuthContext';
+import { useTranslation } from 'react-i18next'; // 1. Import hook
 
 const CheckoutPage = () => {
-    const { user } = useContext(AuthContext);
+    const { t } = useTranslation(); // 2. Khởi tạo hàm dịch
     const navigate = useNavigate();
+    const { user } = useContext(AuthContext);
 
-    const [cart, setCart] = useState([]);
-    const [totalAmount, setTotalAmount] = useState(0);
+    const [cartItems, setCartItems] = useState([]);
     const [loading, setLoading] = useState(false);
-    
-    // State lưu thông tin form
+    const [error, setError] = useState(null);
+    const [userId, setUserId] = useState(null);
+
     const [formData, setFormData] = useState({
         recipientName: '',
-        recipientPhone: '',
-        shippingAddress: '',
-        paymentMethod: 'COD' // Mặc định thanh toán khi nhận hàng
+        phone: '',
+        address: '',
+        paymentMethod: 'COD' 
     });
 
-    // 1. Load giỏ hàng từ LocalStorage khi vào trang
     useEffect(() => {
         if (!user) {
-            alert("Vui lòng đăng nhập để thanh toán!");
+            alert(t('checkout.errLogin', "Vui lòng đăng nhập để tiến hành đặt hàng!"));
             navigate('/login');
             return;
         }
 
         const savedCart = JSON.parse(localStorage.getItem('cart')) || [];
-        setCart(savedCart); // Cập nhật State
+        if (savedCart.length === 0) {
+            navigate('/cart'); 
+            return;
+        }
+        setCartItems(savedCart);
 
-        // SỬA LẠI ĐOẠN TÍNH TỔNG NÀY:
-        const total = savedCart.reduce((sum, item) => {
-            // Đảm bảo giá và số lượng là số (tránh trường hợp chuỗi "100.000")
-            const price = Number(item.price) || 0;
-            const quantity = Number(item.quantity) || 1;
-            return sum + (price * quantity);
-        }, 0);
-        
-        setTotalAmount(total);
-    }, [user, navigate]);
+        const fetchUserProfile = async () => {
+            try {
+                const res = await api.get('/users/profile');
+                const profileData = res.data;
+                
+                setFormData(prev => ({
+                    ...prev,
+                    recipientName: profileData.fullName || user.username || '',
+                    phone: profileData.phone || '',
+                    address: profileData.address || ''
+                }));
+                
+                if (profileData.id) {
+                    setUserId(profileData.id);
+                }
+            } catch (err) {
+                console.error("Không thể lấy thông tin profile:", err);
+            }
+        };
 
-    // 2. Xử lý nhập liệu
-    const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        fetchUserProfile();
+    }, [user, navigate, t]);
+
+    const totalAmount = cartItems.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
+
+    const formatMoney = (amount) => {
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
     };
 
-    // 3. Xử lý Đặt hàng (Submit)
-    const handlePlaceOrder = async (e) => {
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+        setFormData({ ...formData, [name]: value });
+    };
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        
-        if (cart.length === 0) {
-            alert("Giỏ hàng đang trống!");
+        setError(null);
+
+        if (!formData.recipientName || !formData.phone || !formData.address) {
+            setError(t('checkout.errFillAll', "Vui lòng điền đầy đủ thông tin giao hàng."));
             return;
         }
 
-        setLoading(true);
+        const payload = {
+            userId: userId,
+            recipientName: formData.recipientName,
+            phone: formData.phone,
+            address: formData.address,
+            paymentMethod: formData.paymentMethod,
+            items: cartItems.map(item => ({
+                productId: item.productId,
+                quantity: item.quantity
+            }))
+        };
+
         try {
-            // Chuẩn bị dữ liệu gửi sang Backend
-            const orderPayload = {
-                recipientName: formData.recipientName,
-                recipientPhone: formData.recipientPhone,
-                shippingAddress: formData.shippingAddress,
-                paymentMethod: formData.paymentMethod,
-                items: cart.map(item => ({
-                    productId: item.productId,
-                    quantity: item.quantity
-                }))
-            };
-
-            // Gọi API
-            await api.post('/orders', orderPayload);
-
-            // Thành công
-            alert("🎉 Đặt hàng thành công!");
+            setLoading(true);
+            await api.post('/orders', payload);
             
-            // Xóa giỏ hàng
             localStorage.removeItem('cart');
+            window.dispatchEvent(new Event('storage')); 
             
-            // Chuyển hướng đến trang Lịch sử đơn hàng để xem đơn vừa đặt
-            navigate('/my-orders');
+            alert(t('checkout.success', "Đặt hàng thành công! Cảm ơn bạn đã mua sắm."));
+            navigate('/my-orders'); 
 
-        } catch (error) {
-            console.error(error);
-            alert("Đặt hàng thất bại: " + (error.response?.data || "Lỗi hệ thống"));
+        } catch (err) {
+            console.error("Lỗi đặt hàng:", err);
+            setError(err.response?.data || t('checkout.errCreate', "Có lỗi xảy ra khi tạo đơn hàng. Vui lòng thử lại."));
         } finally {
             setLoading(false);
         }
     };
 
+    if (cartItems.length === 0) return null;
+
     return (
         <Container className="py-5">
-            <h2 className="mb-4 text-center">Thanh Toán Đơn Hàng</h2>
+            <h2 className="mb-4 fw-bold">{t('checkout.title', 'Thanh Toán Đơn Hàng')}</h2>
             
-            <Row>
-                {/* CỘT TRÁI: NHẬP THÔNG TIN */}
-                <Col md={7}>
-                    <Card className="shadow-sm mb-4">
-                        <Card.Header className="bg-primary text-white">
-                            Thông tin giao hàng
-                        </Card.Header>
-                        <Card.Body>
-                            <Form onSubmit={handlePlaceOrder} id="checkout-form">
+            {error && <Alert variant="danger">{error}</Alert>}
+
+            <Form onSubmit={handleSubmit}>
+                <Row className="g-5">
+                    {/* CỘT TRÁI */}
+                    <Col lg={7}>
+                        <Card className="shadow-sm border-0 mb-4">
+                            <Card.Body className="p-4">
+                                <h5 className="fw-bold mb-4 border-bottom pb-3">📍 {t('checkout.shippingInfo', 'Thông tin giao hàng')}</h5>
+                                
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Người nhận</Form.Label>
+                                    <Form.Label>{t('checkout.fullName', 'Họ và tên người nhận')} <span className="text-danger">*</span></Form.Label>
                                     <Form.Control 
-                                        type="text" name="recipientName" required 
-                                        placeholder="Nhập họ tên người nhận"
-                                        value={formData.recipientName} onChange={handleChange}
+                                        type="text" 
+                                        name="recipientName"
+                                        placeholder={t('checkout.fullNamePlaceholder', 'Nhập họ và tên')} 
+                                        value={formData.recipientName}
+                                        onChange={handleChange}
+                                        required
                                     />
                                 </Form.Group>
 
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Số điện thoại</Form.Label>
+                                    <Form.Label>{t('checkout.phone', 'Số điện thoại')} <span className="text-danger">*</span></Form.Label>
                                     <Form.Control 
-                                        type="text" name="recipientPhone" required 
-                                        placeholder="Nhập số điện thoại"
-                                        value={formData.recipientPhone} onChange={handleChange}
+                                        type="tel" 
+                                        name="phone"
+                                        placeholder={t('checkout.phonePlaceholder', 'Nhập số điện thoại')} 
+                                        value={formData.phone}
+                                        onChange={handleChange}
+                                        required
                                     />
                                 </Form.Group>
 
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Địa chỉ giao hàng</Form.Label>
+                                <Form.Group className="mb-4">
+                                    <Form.Label>{t('checkout.address', 'Địa chỉ nhận hàng cụ thể')} <span className="text-danger">*</span></Form.Label>
                                     <Form.Control 
-                                        as="textarea" rows={3} name="shippingAddress" required 
-                                        placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành..."
-                                        value={formData.shippingAddress} onChange={handleChange}
+                                        as="textarea" 
+                                        rows={3} 
+                                        name="address"
+                                        placeholder={t('checkout.addressPlaceholder', 'Số nhà, Tên đường, Phường/Xã, Quận/Huyện, Tỉnh/Thành phố')} 
+                                        value={formData.address}
+                                        onChange={handleChange}
+                                        required
                                     />
                                 </Form.Group>
 
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Phương thức thanh toán</Form.Label>
-                                    <Form.Select name="paymentMethod" value={formData.paymentMethod} onChange={handleChange}>
-                                        <option value="COD">Thanh toán khi nhận hàng (COD)</option>
-                                        <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
-                                    </Form.Select>
-                                </Form.Group>
-                            </Form>
-                        </Card.Body>
-                    </Card>
-                </Col>
+                                <h5 className="fw-bold mb-3 border-bottom pb-3 mt-5">💳 {t('checkout.paymentMethod', 'Phương thức thanh toán')}</h5>
+                                <div className="p-3 border rounded mb-2 bg-light">
+                                    <Form.Check 
+                                        type="radio"
+                                        label={t('checkout.cod', 'Thanh toán khi nhận hàng (COD)')}
+                                        name="paymentMethod"
+                                        value="COD"
+                                        id="pay-cod"
+                                        checked={formData.paymentMethod === 'COD'}
+                                        onChange={handleChange}
+                                    />
+                                </div>
+                            </Card.Body>
+                        </Card>
+                    </Col>
 
-                {/* CỘT PHẢI: TÓM TẮT ĐƠN HÀNG */}
-                <Col md={5}>
-                    <Card className="shadow-sm">
-                        <Card.Header className="bg-light fw-bold">
-                            Tóm tắt đơn hàng ({cart.length} sản phẩm)
-                        </Card.Header>
-                        <ListGroup variant="flush">
-                            {cart.map((item, index) => (
-                                <ListGroup.Item key={index} className="d-flex justify-content-between align-items-center">
-                                    <div className="d-flex align-items-center">
-                                        {/* Ảnh nhỏ */}
-                                        <img 
-                                            src={item.thumbnail || "https://placehold.co/50"} 
-                                            alt="" 
-                                            style={{width: '50px', height: '50px', objectFit: 'cover', marginRight: '10px'}} 
-                                        />
-                                        <div>
-                                            <h6 className="my-0" style={{fontSize: '0.9rem'}}>{item.name}</h6>
-                                            <small className="text-muted">SL: {item.quantity}</small>
+                    {/* CỘT PHẢI */}
+                    <Col lg={5}>
+                        <Card className="shadow-sm border-0 position-sticky" style={{ top: '20px' }}>
+                            <Card.Body className="p-4">
+                                <h5 className="fw-bold mb-4 border-bottom pb-3">{t('checkout.orderSummary', 'Sản phẩm trong đơn')}</h5>
+                                
+                                <div className="mb-4" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                    {cartItems.map((item, index) => (
+                                        <div key={index} className="d-flex mb-3 align-items-center">
+                                            <div className="position-relative me-3">
+                                                <img 
+                                                    src={item.thumbnail || "https://placehold.co/60x60"} 
+                                                    className="rounded border bg-white p-1" 
+                                                    style={{ width: '60px', height: '60px', objectFit: 'contain' }}
+                                                />
+                                                <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-secondary">
+                                                    {item.quantity}
+                                                </span>
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <div className="fw-bold text-truncate" style={{ maxWidth: '180px' }}>{item.name}</div>
+                                                <div className="text-danger">{formatMoney(item.price)}</div>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <span className="text-muted">
-                                        {(item.price * item.quantity).toLocaleString()} đ
-                                    </span>
-                                </ListGroup.Item>
-                            ))}
-                            
-                            <ListGroup.Item className="d-flex justify-content-between fw-bold">
-                                <span>Tạm tính</span> {/* Sửa "tính chất" thành "Tạm tính" */}
-                                <span>{totalAmount.toLocaleString()} đ</span>
-                            </ListGroup.Item>
+                                    ))}
+                                </div>
 
-                            {/* Thêm đoạn phí ship nếu muốn hiển thị rõ */}
-                            <ListGroup.Item className="d-flex justify-content-between">
-                                <span>Phí vận chuyển</span>
-                                <span>0 đ</span>
-                            </ListGroup.Item>
+                                <div className="d-flex justify-content-between mb-2">
+                                    <span className="text-muted">{t('checkout.tempPrice', 'Tạm tính:')}</span>
+                                    <span>{formatMoney(totalAmount)}</span>
+                                </div>
+                                <div className="d-flex justify-content-between mb-3 pb-3 border-bottom">
+                                    <span className="text-muted">{t('checkout.shippingFee', 'Phí vận chuyển:')}</span>
+                                    <span className="text-success fw-bold">{t('checkout.free', 'Miễn phí')}</span>
+                                </div>
+                                
+                                <div className="d-flex justify-content-between mb-4 align-items-center">
+                                    <span className="fw-bold fs-5">{t('checkout.total', 'TỔNG THANH TOÁN:')}</span>
+                                    <span className="text-danger fw-bold fs-3">{formatMoney(totalAmount)}</span>
+                                </div>
 
-                            <ListGroup.Item className="d-flex justify-content-between fs-5 text-danger fw-bold">
-                                <span>TỔNG CỘNG</span>
-                                <span>{totalAmount.toLocaleString()} đ</span>
-                            </ListGroup.Item>
-                        </ListGroup>
-                        <Card.Body>
-                            <Button variant="danger" size="lg" className="w-100" type="submit" form="checkout-form" disabled={loading}>
-                                {loading ? 'Đang xử lý...' : 'ĐẶT HÀNG NGAY'}
-                            </Button>
-                        </Card.Body>
-                    </Card>
-                </Col>
-            </Row>
+                                <Button 
+                                    variant="primary" 
+                                    size="lg" 
+                                    type="submit"
+                                    className="w-100 fw-bold py-3"
+                                    disabled={loading}
+                                >
+                                    {loading ? <><Spinner animation="border" size="sm" className="me-2"/> {t('checkout.processing', 'ĐANG XỬ LÝ...')}</> : t('checkout.confirmBtn', 'XÁC NHẬN ĐẶT HÀNG')}
+                                </Button>
+                                <div className="text-center mt-3">
+                                    <Link to="/cart" className="text-decoration-none text-muted">&larr; {t('checkout.backToCart', 'Quay lại giỏ hàng')}</Link>
+                                </div>
+                            </Card.Body>
+                        </Card>
+                    </Col>
+                </Row>
+            </Form>
         </Container>
     );
 };

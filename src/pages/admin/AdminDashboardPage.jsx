@@ -1,124 +1,111 @@
 import { useEffect, useState } from 'react';
-import { Container, Row, Col, Card, Spinner } from 'react-bootstrap';
+import { Container, Row, Col, Card, Spinner, ListGroup } from 'react-bootstrap';
 import { Bar } from 'react-chartjs-2';
 import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
+    Chart as ChartJS,
+    CategoryScale,
+    LinearScale,
+    BarElement,
+    Title,
+    Tooltip,
+    Legend,
 } from 'chart.js';
 import api from '../../services/api';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 
-
-// Đăng ký các thành phần biểu đồ
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 const AdminDashboardPage = () => {
     const [stats, setStats] = useState(null);
 
     useEffect(() => {
-        // Gọi API lấy số liệu
         api.get('/admin/stats')
             .then(res => setStats(res.data))
-            .catch(err => console.error(err));
+            .catch(err => console.error("Lỗi lấy thống kê:", err));
     }, []);
 
-    if (!stats) return <Container className="text-center py-5"><Spinner animation="border" /></Container>;
+    if (!stats) return <AdminLayout><Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container></AdminLayout>;
 
-    // Cấu hình dữ liệu cho biểu đồ
+    // Cấu hình dữ liệu biểu đồ an toàn
+    const chartDataList = stats.chartData || [];
     const chartData = {
-        labels: stats.chartData.map(item => item.month), // Nhãn tháng
+        labels: chartDataList.map(item => item.month || 'N/A'),
         datasets: [
             {
                 label: 'Doanh thu (VNĐ)',
-                data: stats.chartData.map(item => item.revenue), // Dữ liệu tiền
-                backgroundColor: 'rgba(53, 162, 235, 0.5)',
+                data: chartDataList.map(item => item.revenue || 0),
+                backgroundColor: 'rgba(53, 162, 235, 0.7)',
+                borderRadius: 4,
             },
         ],
     };
 
     return (
         <AdminLayout>                
-            <Container fluid className="py-4 bg-light" style={{ minHeight: '100vh' }}>
-                <h2 className="mb-4">📊 Bảng Điều Khiển Quản Trị</h2>
-                <Link to="/admin/products" className="btn btn-primary mb-3">📦 Quản lý Sản phẩm</Link>
-                {/* 4 THẺ THỐNG KÊ */}
-                <Row className="mb-4">
+            <Container fluid className="py-4">
+                <div className="d-flex justify-content-between align-items-center mb-4">
+                    <h2 className="mb-0 fw-bold">📊 Bảng Điều Khiển</h2>
+                    <Link to="/admin/products" className="btn btn-primary fw-bold">📦 Quản lý Sản phẩm</Link>
+                </div>
+
+                <Row className="mb-4 g-3">
                     <Col md={3}>
-                        <Card className="text-white bg-primary mb-3 shadow-sm">
-                            <Card.Body>
-                                <Card.Title>Doanh Thu</Card.Title>
-                                <Card.Text className="fs-3 fw-bold">
-                                    {stats.totalRevenue?.toLocaleString()} đ
+                        <Card className="text-white bg-primary h-100 shadow-sm border-0">
+                            <Card.Body className="d-flex flex-column justify-content-center">
+                                <Card.Title className="opacity-75">Tổng Doanh Thu</Card.Title>
+                                <Card.Text className="fs-3 fw-bold mb-0">
+                                    {(stats.totalRevenue || 0).toLocaleString()} đ
                                 </Card.Text>
                             </Card.Body>
                         </Card>
                     </Col>
                     <Col md={3}>
-                        <Card className="text-white bg-success mb-3 shadow-sm">
-                            <Card.Body>
-                                <Card.Title>Đơn Hàng</Card.Title>
-                                <Card.Text className="fs-3 fw-bold">{stats.totalOrders}</Card.Text>
+                        <Card className="text-white bg-success h-100 shadow-sm border-0">
+                            <Card.Body className="d-flex flex-column justify-content-center">
+                                <Card.Title className="opacity-75">Đơn Hàng (Hoàn thành)</Card.Title>
+                                <Card.Text className="fs-3 fw-bold mb-0">{stats.totalOrders || 0}</Card.Text>
                             </Card.Body>
                         </Card>
                     </Col>
                     <Col md={3}>
-                        <Card className="text-white bg-warning mb-3 shadow-sm">
-                            <Card.Body>
-                                <Card.Title>Sản Phẩm</Card.Title>
-                                <Card.Text className="fs-3 fw-bold">{stats.totalProducts}</Card.Text>
+                        <Card className="text-white bg-warning h-100 shadow-sm border-0">
+                            <Card.Body className="d-flex flex-column justify-content-center">
+                                <Card.Title className="opacity-75 text-dark">Tổng Sản Phẩm</Card.Title>
+                                <Card.Text className="fs-3 fw-bold text-dark mb-0">{stats.totalProducts || 0}</Card.Text>
                             </Card.Body>
                         </Card>
                     </Col>
                     <Col md={3}>
-                        <Card className="text-white bg-info mb-3 shadow-sm">
-                            <Card.Body>
-                                <Card.Title>Khách Hàng</Card.Title>
-                                <Card.Text className="fs-3 fw-bold">{stats.totalUsers}</Card.Text>
+                        <Card className="text-white bg-info h-100 shadow-sm border-0">
+                            <Card.Body className="d-flex flex-column justify-content-center">
+                                <Card.Title className="opacity-75 text-dark">Khách Hàng</Card.Title>
+                                <Card.Text className="fs-3 fw-bold text-dark mb-0">{stats.totalUsers || 0}</Card.Text>
                             </Card.Body>
                         </Card>
                     </Col>
                 </Row>
 
-                {/* BIỂU ĐỒ */}
-                <Row>
-                    <Col md={8}>
-                        <Card className="shadow-sm p-3">
-                            <h5 className="mb-3">Biểu đồ tăng trưởng doanh thu</h5>
-                            <Bar data={chartData} />
+                <Row className="g-4">
+                    <Col lg={8}>
+                        <Card className="shadow-sm border-0 h-100 p-3">
+                            <h5 className="mb-4 fw-bold text-secondary">Biểu đồ doanh thu 6 tháng gần nhất</h5>
+                            <div style={{ height: '350px' }}>
+                                <Bar data={chartData} options={{ maintainAspectRatio: false }} />
+                            </div>
                         </Card>
                     </Col>
-                    <Col md={4}>
-                        <Card className="shadow-sm p-3">
-                            <h5>Hoạt động gần đây</h5>
-                            <ul className="list-group list-group-flush">
-                                <li className="list-group-item">User A vừa đặt đơn hàng mới</li>
-                                <li className="list-group-item">Sản phẩm Gundam sắp hết hàng</li>
-                                <li className="list-group-item">User B vừa đăng ký tài khoản</li>
-                            </ul>
+                    <Col lg={4}>
+                        <Card className="shadow-sm border-0 h-100 p-3">
+                            <h5 className="fw-bold text-secondary mb-4">Gợi ý quản trị</h5>
+                            <ListGroup variant="flush">
+                                <ListGroup.Item className="px-0 py-3 text-muted">💡 Hãy thường xuyên kiểm tra các đơn hàng đang ở trạng thái <strong>Chờ xử lý</strong>.</ListGroup.Item>
+                                <ListGroup.Item className="px-0 py-3 text-muted">💡 Bổ sung hình ảnh chất lượng cao để tăng tỷ lệ chốt đơn.</ListGroup.Item>
+                                <ListGroup.Item className="px-0 py-3 text-muted">💡 Theo dõi kho hàng, bổ sung các mẫu Gundam đang hot.</ListGroup.Item>
+                            </ListGroup>
                         </Card>
                     </Col>
                 </Row>
-            </Container>
-        </AdminLayout>
-    );
-
-    return (
-        // 2. BỌC LAYOUT Ở NGOÀI CÙNG
-        <AdminLayout> 
-            <Container fluid>
-                <h2 className="mb-4">📊 Bảng điều khiển Quản trị</h2>
-
-                {/* Ví dụ nút chuyển sang Quản lý sản phẩm */}
-                <Link to="/admin/products" className="btn btn-primary mb-3">📦 Quản lý Sản phẩm</Link>
-
-                {/* ... (Giữ nguyên toàn bộ code hiển thị Thẻ bài và Biểu đồ bên trong) ... */}
-                
             </Container>
         </AdminLayout>
     );

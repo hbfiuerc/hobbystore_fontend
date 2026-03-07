@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Container, Table, Badge, Form, Button } from 'react-bootstrap';
+import { Container, Table, Badge, Form, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import AdminLayout from '../../components/admin/AdminLayout';
 
 const AdminOrderPage = () => {
     const [orders, setOrders] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    // Load danh sách đơn hàng
     useEffect(() => {
         fetchOrders();
     }, []);
@@ -15,80 +15,97 @@ const AdminOrderPage = () => {
     const fetchOrders = async () => {
         try {
             const res = await api.get('/admin/orders');
-            setOrders(res.data);
+            // Xử lý dữ liệu trả về (hỗ trợ cả List trực tiếp hoặc Page.content)
+            const dataList = res.data.content || res.data || [];
+            
+            // Sắp xếp đơn hàng mới nhất lên đầu (nếu Backend chưa sắp xếp)
+            const sortedData = [...dataList].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            setOrders(sortedData);
         } catch (error) {
             console.error("Lỗi tải đơn hàng:", error);
+        } finally {
+            setLoading(false);
         }
     };
 
-    // Hàm đổi màu trạng thái cho đẹp
     const getStatusBadge = (status) => {
         switch(status) {
-            case 'PENDING': return <Badge bg="secondary">Chờ xử lý</Badge>;
-            case 'CONFIRMED': return <Badge bg="primary">Đã xác nhận</Badge>;
-            case 'PURCHASING_JP': return <Badge bg="info" text="dark">Đang mua tại Nhật</Badge>;
-            case 'SHIPPING_JP_VN': return <Badge bg="warning" text="dark">Vận chuyển Nhật ✈ VN</Badge>;
-            case 'WAREHOUSE_VN': return <Badge bg="info">Đã về kho VN</Badge>;
-            case 'SHIPPING_USER': return <Badge bg="primary">Đang giao cho khách</Badge>;
-            case 'COMPLETED': return <Badge bg="success">Hoàn thành</Badge>;
-            case 'CANCELLED': return <Badge bg="danger">Đã hủy</Badge>;
-            default: return <Badge bg="secondary">{status}</Badge>;
+            case 'PENDING': return <Badge bg="secondary" className="px-2 py-1">Chờ xử lý</Badge>;
+            case 'CONFIRMED': return <Badge bg="primary" className="px-2 py-1">Đã xác nhận</Badge>;
+            case 'PURCHASING_JP': return <Badge bg="info" text="dark" className="px-2 py-1">Đang mua tại Nhật</Badge>;
+            case 'SHIPPING_JP_VN': return <Badge bg="warning" text="dark" className="px-2 py-1">Vận chuyển Nhật ✈ VN</Badge>;
+            case 'WAREHOUSE_VN': return <Badge bg="info" className="px-2 py-1">Đã về kho VN</Badge>;
+            case 'SHIPPING_USER': return <Badge bg="primary" className="px-2 py-1">Đang giao cho khách</Badge>;
+            case 'COMPLETED': return <Badge bg="success" className="px-2 py-1">Hoàn thành</Badge>;
+            case 'CANCELLED': return <Badge bg="danger" className="px-2 py-1">Đã hủy</Badge>;
+            default: return <Badge bg="secondary" className="px-2 py-1">{status}</Badge>;
         }
     };
 
-    // Hàm xử lý khi Admin chọn trạng thái mới
     const handleStatusChange = async (orderId, newStatus) => {
         try {
             await api.put(`/admin/orders/${orderId}/status`, { status: newStatus });
-            alert("Đã cập nhật trạng thái!");
-            fetchOrders(); // Load lại bảng để thấy thay đổi
+            // Không dùng alert nữa để tránh khó chịu cho Admin, thay bằng cập nhật state trực tiếp
+            setOrders(prevOrders => 
+                prevOrders.map(order => 
+                    order.id === orderId ? { ...order, status: newStatus } : order
+                )
+            );
         } catch (error) {
-            alert("Lỗi cập nhật: " + error.message);
+            alert("Lỗi cập nhật: " + (error.response?.data || error.message));
         }
     };
 
+    if (loading) return <AdminLayout><Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container></AdminLayout>;
+
     return (
         <AdminLayout>
-            <Container fluid>
+            <Container fluid className="py-4">
                 <div className="mb-3">
                     <Link to="/admin/dashboard" className="btn btn-outline-secondary">
                         &larr; Quay lại Dashboard
                     </Link>
                 </div>
 
-                <h2 className="mb-4">📝 Quản Lý Đơn Hàng</h2>
+                <div className="d-flex justify-content-between align-items-center mb-4">
+                    <h2 className="mb-0 fw-bold">📝 Quản Lý Đơn Hàng</h2>
+                </div>
 
-                <Table hover responsive className="bg-white shadow-sm">
+                <Table hover responsive className="bg-white shadow-sm align-middle">
                     <thead className="bg-light">
                         <tr>
                             <th>Mã ĐH</th>
                             <th>Khách hàng</th>
                             <th>Ngày đặt</th>
-                            <th>Tổng tiền</th>
-                            <th>Trạng thái hiện tại</th>
-                            <th>Thao tác (Đổi trạng thái)</th>
+                            <th className="text-end">Tổng tiền</th>
+                            <th className="text-center">Trạng thái hiện tại</th>
+                            <th className="text-center">Thao tác (Đổi trạng thái)</th>
+                            <th className="text-center">Chi tiết</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {orders.map(order => (
+                        {orders.length > 0 ? orders.map(order => (
                             <tr key={order.id}>
-                                <td>#{order.id}</td>
+                                <td className="fw-bold text-primary">#{order.id}</td>
                                 <td>
-                                    <strong>{order.recipientName}</strong><br/>
-                                    <small className="text-muted">{order.recipientPhone}</small>
+                                    {/* Bảo vệ chống null */}
+                                    <strong>{order.recipientName || order.user?.fullName || 'Khách vãng lai'}</strong><br/>
+                                    <small className="text-muted">{order.recipientPhone || 'Không có SĐT'}</small>
                                 </td>
-                                <td>{new Date(order.createdAt).toLocaleString('vi-VN')}</td>
-                                <td className="fw-bold text-danger">
-                                    {order.finalAmount?.toLocaleString()} đ
+                                <td>{order.createdAt ? new Date(order.createdAt).toLocaleString('vi-VN') : 'N/A'}</td>
+                                <td className="fw-bold text-danger text-end">
+                                    {(order.finalAmount || 0).toLocaleString()} đ
                                 </td>
-                                <td>{getStatusBadge(order.status)}</td>
-                                <td>
-                                    {/* Dropdown chọn trạng thái nhanh */}
+                                <td className="text-center">{getStatusBadge(order.status)}</td>
+                                <td className="text-center">
                                     <Form.Select 
                                         size="sm" 
-                                        style={{width: '180px'}} // Tăng chiều rộng xíu cho dễ đọc
+                                        className="mx-auto"
+                                        style={{ width: '180px', cursor: 'pointer' }} 
                                         value={order.status}
                                         onChange={(e) => handleStatusChange(order.id, e.target.value)}
+                                        // Vô hiệu hóa đổi nếu đã Hoàn thành hoặc Hủy
+                                        disabled={order.status === 'COMPLETED' || order.status === 'CANCELLED'} 
                                     >
                                         <option value="PENDING">Chờ xử lý</option>
                                         <option value="CONFIRMED">Đã xác nhận</option>
@@ -100,13 +117,15 @@ const AdminOrderPage = () => {
                                         <option value="CANCELLED">Hủy đơn</option>
                                     </Form.Select>
                                 </td>
-                                <td>
-                                    <Link to={`/admin/orders/${order.id}`} className="btn btn-sm btn-primary">
+                                <td className="text-center">
+                                    <Link to={`/admin/orders/${order.id}`} className="btn btn-sm btn-outline-primary fw-bold px-3">
                                         Xem & Xử lý
                                     </Link>
                                 </td>
                             </tr>
-                        ))}
+                        )) : (
+                            <tr><td colSpan="7" className="text-center py-4">Chưa có đơn hàng nào trong hệ thống.</td></tr>
+                        )}
                     </tbody>
                 </Table>
             </Container>

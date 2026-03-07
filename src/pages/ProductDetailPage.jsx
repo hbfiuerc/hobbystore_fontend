@@ -69,14 +69,6 @@ const ProductDetailPage = () => {
 
     return (
         <Container className="py-5">
-            {/* Nút chuyển ngữ */}
-            <div className="d-flex justify-content-end mb-4">
-                 <Form.Select style={{width: '150px'}} value={lang} onChange={(e) => setLang(e.target.value)} className="shadow-sm">
-                    <option value="vi">🇻🇳 Tiếng Việt</option>
-                    <option value="ja">🇯🇵 日本語</option>
-                </Form.Select>
-            </div>
-
             <Row className="g-5">
                 {/* CỘT TRÁI: HÌNH ẢNH */}
                 <Col md={6}>
