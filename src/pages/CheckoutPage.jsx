@@ -93,13 +93,26 @@ const CheckoutPage = () => {
 
         try {
             setLoading(true);
+            
+            // 1. Luôn tạo đơn hàng trước (Trạng thái mặc định: PENDING)
             await api.post('/orders', payload);
             
+            // Xóa giỏ hàng sau khi tạo đơn thành công
             localStorage.removeItem('cart');
             window.dispatchEvent(new Event('storage')); 
-            
-            alert(t('checkout.success', "Đặt hàng thành công! Cảm ơn bạn đã mua sắm."));
-            navigate('/my-orders'); 
+
+            // 2. NẾU CHỌN THANH TOÁN VNPAY -> CHUYỂN HƯỚNG
+            if (formData.paymentMethod === 'VNPAY') {
+                // Gọi API lấy link VNPay
+                const vnpayRes = await api.get(`/payment/create_url?amount=${totalAmount}&orderInfo=Thanh toan don hang JPHobby`);
+                // Chuyển trang sang hệ thống VNPay
+                window.location.href = vnpayRes.data.url; 
+            } 
+            // 3. NẾU LÀ COD -> VỀ TRANG LỊCH SỬ ĐƠN HÀNG NHƯ CŨ
+            else {
+                alert(t('checkout.success', "Đặt hàng thành công! Cảm ơn bạn đã mua sắm."));
+                navigate('/my-orders'); 
+            }
 
         } catch (err) {
             console.error("Lỗi đặt hàng:", err);
@@ -173,7 +186,17 @@ const CheckoutPage = () => {
                                         checked={formData.paymentMethod === 'COD'}
                                         onChange={handleChange}
                                     />
-                                </div>
+                                    {/*VNPAY*/}
+                                    <Form.Check 
+                                        type="radio"
+                                        label={<span>Thanh toán trực tuyến VNPay <img src="https://vnpay.vn/s1/vnpay/assests/images/logo-vnpay.png" alt="vnpay" style={{height: '20px', marginLeft: '5px'}}/></span>}
+                                        name="paymentMethod"
+                                        value="VNPAY"
+                                        id="pay-vnpay"
+                                        checked={formData.paymentMethod === 'VNPAY'}
+                                        onChange={handleChange}
+                                    />
+                                </div>                              
                             </Card.Body>
                         </Card>
                     </Col>
