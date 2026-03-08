@@ -30,6 +30,34 @@ const MyOrdersPage = () => {
 
     if (loading) return <Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container>;
 
+    // Hàm gọi API và ép trình duyệt tải file PDF về máy
+    const handleDownloadInvoice = async (orderId) => {
+        try {
+            // 1. Gọi API với responseType là 'blob' (Bắt buộc để đọc file)
+            const response = await api.get(`/orders/${orderId}/export-invoice`, {
+                responseType: 'blob' 
+            });
+
+            // 2. Tạo một URL ảo (Object URL) từ dữ liệu nhị phân trả về
+            const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+            
+            // 3. Tạo một thẻ <a> ẩn, gán link và tự động click để tải
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `JP_Hobby_Invoice_${orderId}.pdf`); // Tên file
+            document.body.appendChild(link);
+            link.click();
+            
+            // 4. Dọn dẹp bộ nhớ sau khi tải xong
+            link.parentNode.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            
+        } catch (error) {
+            console.error("Lỗi tải hóa đơn:", error);
+            alert("Có lỗi xảy ra khi xuất hóa đơn! Vui lòng thử lại.");
+        }
+    };
+
     return (
         <Container className="py-5">
             <h2 className="mb-4 fw-bold">📦 {t('orders.title', 'Lịch sử đơn hàng')}</h2>
@@ -71,6 +99,12 @@ const MyOrdersPage = () => {
                                         <Link to={`/order/${order.id}`} className="btn btn-sm btn-outline-primary fw-bold px-3 text-nowrap">
                                             {t('orders.viewDetail', 'Xem chi tiết')}
                                         </Link>
+                                        <button 
+                                            onClick={() => handleDownloadInvoice(order.id)} 
+                                            className="btn btn-sm btn-danger fw-bold px-3 text-nowrap ms-2"
+                                        >
+                                            <i className="bi bi-file-earmark-pdf-fill me-1"></i> Xuất PDF
+                                        </button>
                                     </td>
                                 </tr>
                             )
