@@ -20,9 +20,9 @@ const AdminProductPage = () => {
 
     const fetchProducts = async () => {
         try {
-            const res = await api.get('/products/search?size=100&lang=vi');
+            const res = await api.get('/products?size=100&lang=vi');
             if (res.data && res.data.content) {
-                setProducts(res.data.content);
+                setProducts(res.data.content || res.data);
             } else {
                 setProducts(res.data || []);
             }

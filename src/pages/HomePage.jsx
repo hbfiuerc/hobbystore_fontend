@@ -1,60 +1,39 @@
 import { useEffect, useState } from 'react';
-import { Container, Row, Col, Card, Carousel, Badge } from 'react-bootstrap';
+// 1. Đã xóa 'Carousel' khỏi import vì chúng ta không dùng trực tiếp ở đây nữa
+import { Container, Row, Col, Card, Badge } from 'react-bootstrap'; 
 import api from '../services/api';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next'; // 1. Import hook dịch thuật
+import { useTranslation } from 'react-i18next';
+
+// 2. IMPORT COMPONENT BANNER SLIDER VỪA TẠO 👇
+import BannerSlider from '../components/BannerSlider';
 
 const HomePage = () => {
-    const { t, i18n } = useTranslation(); // 2. Lấy hàm t() và biến môi trường i18n
+    const { t, i18n } = useTranslation(); 
     const [products, setProducts] = useState([]);
 
     useEffect(() => {
         const fetchProducts = async () => {
             try {
-                // 3. Gọi API tự động dựa theo ngôn ngữ đang chọn trên Header
                 const response = await api.get(`/products?lang=${i18n.language}`);
-                setProducts(response.data); 
+                setProducts(response.data.content || response.data);
             } catch (error) {
                 console.error("Lỗi gọi API:", error);
                 setProducts([]); 
             }
         };
         fetchProducts();
-    }, [i18n.language]); // Gọi lại API mỗi khi đổi ngôn ngữ
+    }, [i18n.language]);
 
     return (
         <div className="bg-light pb-5">
-            {/* 1. HERO BANNER */}
-            <Carousel className="mb-5 shadow-sm">
-                <Carousel.Item>
-                    <img
-                        className="d-block w-100"
-                        src="https://placehold.co/1200x400/212529/FFFFFF?text=Gundam+Series"
-                        alt="Gundam Banner"
-                        style={{ height: '400px', objectFit: 'cover' }}
-                    />
-                    <Carousel.Caption className="bg-dark bg-opacity-50 rounded p-3 mb-4">
-                        <h2 className="fw-bold text-uppercase">{t('home.hero1.title', 'Khám Phá Thế Giới Gundam')}</h2>
-                        <p className="fs-5">{t('home.hero1.desc', 'Mô hình lắp ráp chính hãng từ Bandai Namco Nhật Bản.')}</p>
-                    </Carousel.Caption>
-                </Carousel.Item>
-                <Carousel.Item>
-                    <img
-                        className="d-block w-100"
-                        src="https://placehold.co/1200x400/0d6efd/FFFFFF?text=Nendoroid"
-                        alt="Nendoroid Banner"
-                        style={{ height: '400px', objectFit: 'cover' }}
-                    />
-                    <Carousel.Caption className="bg-dark bg-opacity-50 rounded p-3 mb-4">
-                        <h2 className="fw-bold text-uppercase">{t('home.hero2.title', 'Nendoroid Dễ Thương')}</h2>
-                        <p className="fs-5">{t('home.hero2.desc', 'Pre-order ngay các mẫu Nendoroid mới nhất từ Good Smile Company.')}</p>
-                    </Carousel.Caption>
-                </Carousel.Item>
-            </Carousel>
+            
+            {/* 3. GỌI BANNER SLIDER RA ĐÂY (Thay thế cho toàn bộ cục Carousel cũ) 👇 */}
+            <BannerSlider />
 
             <Container>
-                {/* 2. CHÍNH SÁCH CỬA HÀNG */}
-                <Row className="mb-5 text-center g-4">
+                {/* CHÍNH SÁCH CỬA HÀNG */}
+                <Row className="mb-5 text-center g-4 mt-2">
                     <Col md={4}>
                         <Card className="border-0 shadow-sm h-100 py-3">
                             <Card.Body>
@@ -84,7 +63,7 @@ const HomePage = () => {
                     </Col>
                 </Row>
 
-                {/* 3. KHU VỰC SẢN PHẨM MỚI NHẤT */}
+                {/* KHU VỰC SẢN PHẨM MỚI NHẤT */}
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 border-bottom pb-3">
                     <h2 className="fw-bold text-uppercase mb-3 mb-md-0">
                         <span className="text-danger">🔥</span> {t('home.latestProducts', 'Sản phẩm mới nhất')}

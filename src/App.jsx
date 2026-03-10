@@ -16,7 +16,7 @@ import AdminUserPage from './pages/admin/AdminUserPage';
 import SearchPage from './pages/SearchPage';
 import CartPage from './pages/CartPage';
 import Chatbot from './components/Chatbot';
-
+import ProductList from './pages/ProductList';
 
 function App() {
   return (
@@ -40,6 +40,8 @@ function App() {
             <Route path="/admin/users" element={<AdminUserPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/cart" element={<CartPage />} />
+            <Route path="/products" element={<ProductList />} />
+            <Route path="/search" element={<ProductList />} />
             {/* Sau này thêm các route khác vào đây */}
             
           </Routes>

@@ -2,18 +2,35 @@ import { Navbar, Container, Nav, NavDropdown, Form, Button, Badge } from 'react-
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useContext, useState, useEffect } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { useTranslation } from 'react-i18next';  
+import { useTranslation } from 'react-i18next';
+import api from '../services/api';
 
 const Header = () => {
     const { t, i18n } = useTranslation();
     const location = useLocation();
-    const navigate = useNavigate(); 
-    const { user, logout } = useContext(AuthContext); 
+    const navigate = useNavigate();
+    const { user, logout } = useContext(AuthContext);
 
     const [keyword, setKeyword] = useState('');
-    const [cartCount, setCartCount] = useState(0); 
+    const [cartCount, setCartCount] = useState(0);
+
+    const [catalog, setCatalog] = useState({
+        categories: [],
+        manufacturers: [],
+        series: []
+    });
 
     useEffect(() => {
+        const fetchMenuData = async () => {
+            try {
+                const response = await api.get('/catalog/menu');
+                setCatalog(response.data);
+            } catch (error) {
+                console.error("Lỗi tải dữ liệu Menu:", error);
+            }
+        };
+        fetchMenuData();
+
         const updateCartCount = () => {
             const cart = JSON.parse(localStorage.getItem('cart')) || [];
             const total = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
@@ -22,7 +39,7 @@ const Header = () => {
 
         updateCartCount();
         window.addEventListener('storage', updateCartCount);
-        
+
         return () => {
             window.removeEventListener('storage', updateCartCount);
         };
@@ -35,7 +52,7 @@ const Header = () => {
     const handleSearch = (e) => {
         e.preventDefault();
         if (keyword.trim()) {
-            navigate(`/search?keyword=${encodeURIComponent(keyword.trim())}`);
+            navigate(`/products?keyword=${encodeURIComponent(keyword.trim())}`);
         }
     };
 
@@ -44,80 +61,113 @@ const Header = () => {
     };
 
     return (
-        <Navbar bg="dark" variant="dark" expand="lg" className="shadow-sm py-3">
-            <Container>
-                <Navbar.Brand as={Link} to="/" className="fw-bold fs-4 me-4">
-                    🇯🇵 JP Hobby Store
-                </Navbar.Brand>
+        <header className="bg-dark sticky-top shadow-sm">
+            {/* ================= TẦNG 1: LOGO & TÌM KIẾM ================= */}
+            <div className="container py-3 d-flex flex-wrap align-items-center justify-content-between">
                 
-                <Navbar.Toggle aria-controls="basic-navbar-nav" />
-                <Navbar.Collapse id="basic-navbar-nav">
-                    
-                    <Nav className="me-auto align-items-lg-center">
-                        <Nav.Link as={Link} to="/" className="text-nowrap">{t('header.home', 'Trang chủ')}</Nav.Link>
-                        {user && <Nav.Link as={Link} to="/my-orders" className="text-nowrap">{t('header.history', 'Lịch sử đơn hàng')}</Nav.Link>}
-                    </Nav>
-                    
-                    {/* ĐÃ SỬA LẠI THANH TÌM KIẾM Ở ĐÂY 👇 (Bỏ w-50, thêm flex-grow-1 mx-lg-4) */}
-                    <Form className="d-flex flex-grow-1 mx-lg-4 my-3 my-lg-0" onSubmit={handleSearch}>
-                        <Form.Control
-                            type="search"
-                            placeholder={t('header.searchPlaceholder', 'Tìm kiếm mô hình, gundam, nendoroid...')}
-                            className="me-2 rounded-pill px-3"
-                            value={keyword}
-                            onChange={(e) => setKeyword(e.target.value)}
-                        />
-                        <Button variant="primary" type="submit" className="rounded-pill px-4">
-                            🔍 
-                        </Button>
-                    </Form>
-                    {/* 👆 -------------------------------- 👆 */}
+                {/* 1. Logo (Bên trái) */}
+                <Link to="/" className="text-decoration-none text-white fw-bold fs-3 text-nowrap me-lg-5 mb-2 mb-lg-0">
+                    🇯🇵 JP Hobby
+                </Link>
 
-                    <Nav className="ms-auto align-items-lg-center">
-                        
-                        <NavDropdown 
-                            title={i18n.language === 'ja' ? '🇯🇵 日本語' : '🇻🇳 Tiếng Việt'} 
-                            id="language-dropdown" 
-                            className="me-2 text-nowrap"
-                        >
-                            <NavDropdown.Item onClick={() => changeLanguage('vi')}>🇻🇳 Tiếng Việt</NavDropdown.Item>
-                            <NavDropdown.Item onClick={() => changeLanguage('ja')}>🇯🇵 日本語</NavDropdown.Item>
+                {/* 2. Thanh tìm kiếm (Chính giữa - Chiếm không gian lớn) */}
+                <Form className="d-flex flex-grow-1 mx-lg-5 mb-3 mb-lg-0" onSubmit={handleSearch} style={{ maxWidth: '600px' }}>
+                    <Form.Control
+                        type="search"
+                        placeholder={t('header.searchPlaceholder', 'Tìm kiếm mô hình, gundam, nendoroid...')}
+                        className="me-2 rounded-pill px-4"
+                        value={keyword}
+                        onChange={(e) => setKeyword(e.target.value)}
+                    />
+                    <Button variant="primary" type="submit" className="rounded-pill px-4 fw-bold">
+                        🔍 Tìm
+                    </Button>
+                </Form>
+
+                {/* 3. Công cụ (Bên phải) */}
+                <div className="d-flex align-items-center gap-3">
+                    {/* Ngôn ngữ */}
+                    <NavDropdown 
+                        title={i18n.language === 'ja' ? '🇯🇵' : '🇻🇳'} 
+                        id="language-dropdown" 
+                        className="text-white"
+                        align="end"
+                    >
+                        <NavDropdown.Item onClick={() => changeLanguage('vi')}>🇻🇳 Tiếng Việt</NavDropdown.Item>
+                        <NavDropdown.Item onClick={() => changeLanguage('ja')}>🇯🇵 日本語</NavDropdown.Item>
+                    </NavDropdown>
+
+                    {/* Giỏ hàng */}
+                    <Link to="/cart" className="text-decoration-none text-white position-relative d-flex align-items-center me-2">
+                        <span className="fs-5">🛒</span>
+                        <Badge bg="danger" className="position-absolute top-0 start-100 translate-middle rounded-pill border border-light">
+                            {cartCount}
+                        </Badge>
+                    </Link>
+
+                    {/* Tài khoản */}
+                    {user ? (
+                        <NavDropdown title={<span className="text-warning fw-bold">{user.username}</span>} id="user-dropdown" align="end">
+                            <NavDropdown.Item as={Link} to="/profile">{t('header.profile', 'Hồ sơ cá nhân')}</NavDropdown.Item>
+                            <NavDropdown.Item as={Link} to="/my-orders">{t('header.history', 'Lịch sử đơn hàng')}</NavDropdown.Item>
+                            <NavDropdown.Divider />
+                            {user.roles?.includes('ROLE_ADMIN') && (
+                                <>
+                                    <NavDropdown.Item as={Link} to="/admin/dashboard" className="fw-bold text-primary">
+                                        ⚡ {t('header.admin', 'Trang Quản Trị')}
+                                    </NavDropdown.Item>
+                                    <NavDropdown.Divider />
+                                </>
+                            )}
+                            <NavDropdown.Item onClick={logout} className="text-danger">
+                                {t('header.logout', 'Đăng xuất')}
+                            </NavDropdown.Item>
                         </NavDropdown>
+                    ) : (
+                        <div className="d-flex gap-2">
+                            <Link to="/login" className="btn btn-outline-light btn-sm rounded-pill px-3">{t('header.login', 'Đăng nhập')}</Link>
+                            <Link to="/register" className="btn btn-warning btn-sm rounded-pill px-3 text-dark fw-bold d-none d-md-block">{t('header.register', 'Đăng ký')}</Link>
+                        </div>
+                    )}
+                </div>
+            </div>
 
-                        <Nav.Link as={Link} to="/cart" className="me-3 position-relative text-white text-nowrap">
-                            {t('header.cart', 'Giỏ hàng')} 🛒
-                            <Badge bg="danger" className="position-absolute top-0 start-100 translate-middle rounded-pill">
-                                {cartCount}
-                            </Badge>
-                        </Nav.Link>
-
-                        {user ? (
-                            <NavDropdown title={`${t('header.hello', 'Xin chào')}, ${user.username}`} id="basic-nav-dropdown" className="text-nowrap">
-                                <NavDropdown.Item as={Link} to="/profile">{t('header.profile', 'Hồ sơ cá nhân')}</NavDropdown.Item>
-                                <NavDropdown.Divider />
-
-                                {user.roles?.includes('ROLE_ADMIN') && (
-                                    <>
-                                        <NavDropdown.Item as={Link} to="/admin/dashboard" className="fw-bold text-primary">
-                                            ⚡ {t('header.admin', 'Trang Quản Trị')}
-                                        </NavDropdown.Item>
-                                        <NavDropdown.Divider />
-                                    </>
-                                )}
-                                <NavDropdown.Item onClick={logout} className="text-danger">
-                                    {t('header.logout', 'Đăng xuất')}
-                                </NavDropdown.Item>
+            {/* ================= TẦNG 2: THANH MENU ĐIỀU HƯỚNG ================= */}
+            <Navbar bg="dark" variant="dark" expand="lg" className="border-top border-secondary py-1">
+                <Container>
+                    <Navbar.Toggle aria-controls="menu-navbar-nav" className="ms-auto border-0" />
+                    <Navbar.Collapse id="menu-navbar-nav">
+                        <Nav className="me-auto fw-medium">
+                            <Nav.Link as={Link} to="/" className="px-3 text-uppercase text-white">{t('header.home', 'Trang chủ')}</Nav.Link>
+                            
+                            <NavDropdown title={t('header.categories', 'DANH MỤC')} id="cat-dropdown" className="px-2">
+                                {catalog.categories.map((cat) => (
+                                    <NavDropdown.Item key={`cat-${cat.id}`} as={Link} to={`/products?category=${cat.slug}`}>
+                                        <span className="text-capitalize">{cat.slug.replace(/-/g, ' ')}</span>
+                                    </NavDropdown.Item>
+                                ))}
                             </NavDropdown>
-                        ) : (
-                            <div className="d-flex mt-2 mt-lg-0">
-                                <Link to="/login" className="btn btn-outline-light me-2 btn-sm rounded-pill px-3 text-nowrap">{t('header.login', 'Đăng nhập')}</Link>
-                                <Link to="/register" className="btn btn-warning btn-sm rounded-pill px-3 text-nowrap">{t('header.register', 'Đăng ký')}</Link>
-                            </div>
-                        )}
-                    </Nav>
-                </Navbar.Collapse>
-            </Container>
-        </Navbar>
+
+                            <NavDropdown title={t('header.series', 'SERIES')} id="series-dropdown" className="px-2">
+                                {catalog.series.map((s) => (
+                                    <NavDropdown.Item key={`series-${s.id}`} as={Link} to={`/products?series=${s.slug}`}>
+                                        <span className="text-capitalize">{s.slug.replace(/-/g, ' ')}</span>
+                                    </NavDropdown.Item>
+                                ))}
+                            </NavDropdown>
+
+                            <NavDropdown title={t('header.manufacturers', 'HÃNG SẢN XUẤT')} id="brand-dropdown" className="px-2">
+                                {catalog.manufacturers.map((m) => (
+                                    <NavDropdown.Item key={`brand-${m.id}`} as={Link} to={`/products?manufacturer=${m.id}`}>
+                                        {m.name}
+                                    </NavDropdown.Item>
+                                ))}
+                            </NavDropdown>
+                        </Nav>
+                    </Navbar.Collapse>
+                </Container>
+            </Navbar>
+        </header>
     );
 };
 
