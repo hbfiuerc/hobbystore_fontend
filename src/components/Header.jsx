@@ -80,7 +80,7 @@ const Header = () => {
                         onChange={(e) => setKeyword(e.target.value)}
                     />
                     <Button variant="primary" type="submit" className="rounded-pill px-4 fw-bold">
-                        🔍 Tìm
+                        🔍  
                     </Button>
                 </Form>
 

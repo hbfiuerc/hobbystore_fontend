@@ -9,9 +9,10 @@ const AdminProductPage = () => {
     const [showModal, setShowModal] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null); 
 
+    // 🌟 Đã thay đổi: Bỏ imageUrl, thêm mảng `files` để chứa ảnh từ máy tính
     const [formData, setFormData] = useState({
-        sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 0,
-        imageUrl: '', nameVi: '', descVi: '', nameJa: '', descJa: ''
+        id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 0,
+        files: [], nameVi: '', descVi: '', nameJa: '', descJa: ''
     });
 
     useEffect(() => {
@@ -35,11 +36,12 @@ const AdminProductPage = () => {
         if (product) {
             setEditingProduct(product);
             setFormData({
+                id: product.id, // Lấy ID để backend biết là đang Cập nhật
                 sku: product.sku || '',
                 priceJpy: product.price_jpy || 0,
                 priceVnd: product.price_vnd || 0,
                 stockQuantity: product.stock_quantity || 0,
-                imageUrl: product.thumbnail || '',
+                files: [], // Làm rỗng danh sách ảnh mới chọn
                 nameVi: product.name || '', 
                 descVi: product.description || '',
                 nameJa: '', 
@@ -48,39 +50,45 @@ const AdminProductPage = () => {
         } else {
             setEditingProduct(null);
             setFormData({
-                sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 10,
-                imageUrl: '', nameVi: '', descVi: '', nameJa: '', descJa: ''
+                id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 10,
+                files: [], nameVi: '', descVi: '', nameJa: '', descJa: ''
             });
         }
         setShowModal(true);
     };
 
+    // 🌟 Đã thay đổi: Đóng gói thành FormData thay vì JSON
     const handleSave = async () => {
-        const payload = {
-            sku: formData.sku,
-            priceJpy: formData.priceJpy,
-            priceVnd: formData.priceVnd,
-            stockQuantity: formData.stockQuantity,
-            imageUrls: [formData.imageUrl], 
-            translations: [
-                { languageCode: "vi", name: formData.nameVi, description: formData.descVi },
-                { languageCode: "ja", name: formData.nameJa || formData.nameVi, description: formData.descJa || formData.descVi }
-            ]
-        };
+        const data = new FormData();
+        
+        if (formData.id) data.append('id', formData.id);
+        data.append('sku', formData.sku);
+        data.append('priceJpy', formData.priceJpy);
+        data.append('priceVnd', formData.priceVnd);
+        data.append('stockQuantity', formData.stockQuantity);
+        data.append('nameVi', formData.nameVi);
+        data.append('descVi', formData.descVi);
+        if (formData.nameJa) data.append('nameJa', formData.nameJa);
+        if (formData.descJa) data.append('descJa', formData.descJa);
+
+        // Nhét tất cả ảnh đã chọn vào gói hàng với tên field là 'images'
+        for (let i = 0; i < formData.files.length; i++) {
+            data.append('images', formData.files[i]);
+        }
 
         try {
-            if (editingProduct) {
-                await api.put(`/admin/products/${editingProduct.id}`, payload);
-                alert("Đã cập nhật sản phẩm thành công!");
-            } else {
-                await api.post('/admin/products', payload);
-                alert("Đã thêm sản phẩm mới thành công!");
-            }
+            // Backend Controller hiện tại đang dùng chung 1 API POST cho cả Thêm và Sửa
+            await api.post('/admin/products', data, {
+                headers: {
+                    'Content-Type': 'multipart/form-data' // Bắt buộc khi gửi file
+                }
+            });
+            alert(formData.id ? "Đã cập nhật sản phẩm thành công!" : "Đã thêm sản phẩm mới thành công!");
             setShowModal(false);
             fetchProducts(); 
         } catch (error) {
             console.error(error);
-            alert("Lỗi lưu dữ liệu: " + (error.response?.data?.message || "Lỗi hệ thống"));
+            alert("Lỗi lưu dữ liệu: Vui lòng kiểm tra lại kết nối!");
         }
     };
 
@@ -98,7 +106,7 @@ const AdminProductPage = () => {
 
     const handleJpyChange = (e) => {
         const jpy = e.target.value;
-        setFormData({ ...formData, priceJpy: jpy, priceVnd: jpy * 200 }); // Đã chỉnh lại tỷ giá 200 cho chuẩn
+        setFormData({ ...formData, priceJpy: jpy, priceVnd: jpy * 200 });
     };
 
     return (
@@ -173,10 +181,24 @@ const AdminProductPage = () => {
                                 </Col>
                             </Row>
                             
-                            <Form.Group className="mb-4">
-                                <Form.Label className="fw-bold">Link Ảnh (URL)</Form.Label>
-                                <Form.Control type="text" placeholder="https://res.cloudinary.com/..." value={formData.imageUrl} onChange={e => setFormData({...formData, imageUrl: e.target.value})} />
-                                {formData.imageUrl && <Image src={formData.imageUrl} thumbnail className="mt-3" style={{height: '120px', objectFit: 'contain'}} />}
+                            {/* 🌟 Đã thay đổi: Nút chọn tệp cho phép chọn nhiều ảnh từ máy tính */}
+                            <Form.Group className="mb-4 p-3 border rounded bg-light">
+                                <Form.Label className="fw-bold text-primary">📷 Chọn Ảnh Sản Phẩm (Nhiều ảnh)</Form.Label>
+                                <Form.Control 
+                                    type="file" 
+                                    multiple 
+                                    accept="image/*"
+                                    onChange={e => setFormData({...formData, files: e.target.files})} 
+                                />
+                                <Form.Text className="text-muted d-block mt-2">
+                                    * Bôi đen để chọn nhiều ảnh cùng lúc từ máy tính. Ảnh đầu tiên sẽ tự động làm ảnh bìa. <br/>
+                                    * Ảnh sẽ được hệ thống tự động đẩy lên máy chủ Cloudinary.
+                                </Form.Text>
+                                {formData.files && formData.files.length > 0 && (
+                                    <div className="mt-2 text-success fw-bold">
+                                        Đã chọn {formData.files.length} ảnh để upload.
+                                    </div>
+                                )}
                             </Form.Group>
 
                             <hr />
@@ -200,7 +222,9 @@ const AdminProductPage = () => {
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowModal(false)}>Hủy</Button>
-                        <Button variant="primary" onClick={handleSave}>{editingProduct ? "Cập nhật sản phẩm" : "Thêm mới"}</Button>
+                        <Button variant="primary" onClick={handleSave}>
+                            {editingProduct ? "Cập nhật & Upload" : "Thêm mới & Upload"}
+                        </Button>
                     </Modal.Footer>
                 </Modal>
             </Container>

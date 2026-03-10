@@ -15,7 +15,10 @@ const resources = {
         hello: "Xin chào",
         profile: "Hồ sơ cá nhân",
         admin: "Trang Quản Trị",
-        logout: "Đăng xuất"
+        logout: "Đăng xuất",
+        categories: "Danh mục",
+        series: "Series",
+        manufacturers: "Hãng sản xuất"
       },
       home: {
         hero1: {
@@ -113,7 +116,10 @@ const resources = {
         hello: "こんにちは",
         profile: "プロフィール",
         admin: "管理者ページ",
-        logout: "ログアウト"
+        logout: "ログアウト",
+        categories: "カテゴリ",
+        series: "シリーズ",
+        manufacturers: "メーカー"
       },
       home: {
         hero1: {
