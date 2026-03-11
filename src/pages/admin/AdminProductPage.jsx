@@ -8,15 +8,22 @@ const AdminProductPage = () => {
     const [products, setProducts] = useState([]);
     const [showModal, setShowModal] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null); 
+    
+    // State chứa dữ liệu cho Dropdown
+    const [manufacturers, setManufacturers] = useState([]);
+    const [seriesList, setSeriesList] = useState([]);
+    const [categories, setCategories] = useState([]);
 
-    // 🌟 Đã thay đổi: Bỏ imageUrl, thêm mảng `files` để chứa ảnh từ máy tính
+    // formData đã có thêm 3 trường ID
     const [formData, setFormData] = useState({
         id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 0,
+        manufacturerId: '', seriesId: '', categoryId: '',
         files: [], nameVi: '', descVi: '', nameJa: '', descJa: ''
     });
 
     useEffect(() => {
         fetchProducts();
+        fetchDropdownData(); // Gọi API lấy dữ liệu Dropdown khi mở trang
     }, []);
 
     const fetchProducts = async () => {
@@ -32,32 +39,56 @@ const AdminProductPage = () => {
         }
     };
 
+    // Hàm gọi 3 API để lấy dữ liệu Hãng, Series, Danh mục
+    const fetchDropdownData = async () => {
+        try {
+            // Sửa đường dẫn API nếu API của bạn là /api/admin/categories hoặc khác
+            const [mfgRes, seriesRes, catRes] = await Promise.all([
+                api.get('/admin/manufacturers?size=100'), // Thêm size=100 để lấy hết
+                api.get('/admin/series?size=100'),
+                api.get('/admin/categories?size=100')
+            ]);
+            
+            // 🌟 SỬA Ở ĐÂY: Thêm .content để bóc dữ liệu nếu API trả về dạng Page
+            setManufacturers(mfgRes.data?.content || mfgRes.data || []);
+            setSeriesList(seriesRes.data?.content || seriesRes.data || []);
+            setCategories(catRes.data?.content || catRes.data || []);
+        } catch (error) {
+            console.error("Lỗi tải dữ liệu dropdown:", error);
+        }
+    };
+
     const handleShowModal = (product = null) => {
         if (product) {
             setEditingProduct(product);
             setFormData({
-                id: product.id, // Lấy ID để backend biết là đang Cập nhật
+                id: product.id, 
                 sku: product.sku || '',
                 priceJpy: product.price_jpy || 0,
                 priceVnd: product.price_vnd || 0,
                 stockQuantity: product.stock_quantity || 0,
-                files: [], // Làm rỗng danh sách ảnh mới chọn
-                nameVi: product.name || '', 
-                descVi: product.description || '',
-                nameJa: '', 
-                descJa: ''
+                manufacturerId: product.manufacturer?.id || '',
+                seriesId: product.series?.id || '',
+                categoryId: product.category?.id || '',
+                files: [], 
+                
+                // 🌟 SỬA Ở ĐÂY: Lấy đúng ngôn ngữ từ cục translations
+                nameVi: product.translations?.vi?.name || product.name || '', 
+                descVi: product.translations?.vi?.description || product.description || '',
+                nameJa: product.translations?.ja?.name || '', 
+                descJa: product.translations?.ja?.description || ''
             });
         } else {
             setEditingProduct(null);
             setFormData({
                 id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 10,
+                manufacturerId: '', seriesId: '', categoryId: '',
                 files: [], nameVi: '', descVi: '', nameJa: '', descJa: ''
             });
         }
         setShowModal(true);
     };
 
-    // 🌟 Đã thay đổi: Đóng gói thành FormData thay vì JSON
     const handleSave = async () => {
         const data = new FormData();
         
@@ -66,21 +97,25 @@ const AdminProductPage = () => {
         data.append('priceJpy', formData.priceJpy);
         data.append('priceVnd', formData.priceVnd);
         data.append('stockQuantity', formData.stockQuantity);
+        
+        // Đính kèm 3 ID vào gói hàng gửi đi
+        if (formData.manufacturerId) data.append('manufacturerId', formData.manufacturerId);
+        if (formData.seriesId) data.append('seriesId', formData.seriesId);
+        if (formData.categoryId) data.append('categoryId', formData.categoryId);
+
         data.append('nameVi', formData.nameVi);
         data.append('descVi', formData.descVi);
         if (formData.nameJa) data.append('nameJa', formData.nameJa);
         if (formData.descJa) data.append('descJa', formData.descJa);
 
-        // Nhét tất cả ảnh đã chọn vào gói hàng với tên field là 'images'
         for (let i = 0; i < formData.files.length; i++) {
             data.append('images', formData.files[i]);
         }
 
         try {
-            // Backend Controller hiện tại đang dùng chung 1 API POST cho cả Thêm và Sửa
             await api.post('/admin/products', data, {
                 headers: {
-                    'Content-Type': 'multipart/form-data' // Bắt buộc khi gửi file
+                    'Content-Type': 'multipart/form-data' 
                 }
             });
             alert(formData.id ? "Đã cập nhật sản phẩm thành công!" : "Đã thêm sản phẩm mới thành công!");
@@ -154,34 +189,75 @@ const AdminProductPage = () => {
                     </tbody>
                 </Table>
 
-                <Modal show={showModal} onHide={() => setShowModal(false)} size="lg" backdrop="static">
+                <Modal show={showModal} onHide={() => setShowModal(false)} size="xl" backdrop="static">
                     <Modal.Header closeButton>
                         <Modal.Title>{editingProduct ? `Sửa sản phẩm #${editingProduct.id}` : "Thêm sản phẩm mới"}</Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         <Form>
                             <Row className="mb-3">
-                                <Col>
+                                <Col md={6}>
                                     <Form.Label className="fw-bold">Mã SKU</Form.Label>
                                     <Form.Control type="text" value={formData.sku} onChange={e => setFormData({...formData, sku: e.target.value})} />
                                 </Col>
-                                <Col>
+                                <Col md={6}>
                                     <Form.Label className="fw-bold">Số lượng kho</Form.Label>
                                     <Form.Control type="number" value={formData.stockQuantity} onChange={e => setFormData({...formData, stockQuantity: e.target.value})} />
                                 </Col>
                             </Row>
-                            <Row className="mb-3">
-                                <Col>
+                            <Row className="mb-4">
+                                <Col md={6}>
                                     <Form.Label className="fw-bold">Giá JPY (Yên)</Form.Label>
                                     <Form.Control type="number" value={formData.priceJpy} onChange={handleJpyChange} />
                                 </Col>
-                                <Col>
+                                <Col md={6}>
                                     <Form.Label className="fw-bold">Giá VND (Tự tính)</Form.Label>
                                     <Form.Control type="number" value={formData.priceVnd} onChange={e => setFormData({...formData, priceVnd: e.target.value})} />
                                 </Col>
                             </Row>
+
+                            {/* 🌟 MỚI: KHỐI CHỌN DANH MỤC, HÃNG, SERIES */}
+                            <div className="p-3 bg-light border rounded mb-4">
+                                <Row>
+                                    <Col md={4}>
+                                        <Form.Label className="fw-bold text-secondary">Danh mục</Form.Label>
+                                        <Form.Select 
+                                            value={formData.categoryId} 
+                                            onChange={e => setFormData({...formData, categoryId: e.target.value})}
+                                        >
+                                            <option value="">-- Chọn danh mục --</option>
+                                            {categories.map(c => (
+                                                <option key={c.id} value={c.id}>{c.slug || `Danh mục ${c.id}`}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Label className="fw-bold text-secondary">Hãng sản xuất</Form.Label>
+                                        <Form.Select 
+                                            value={formData.manufacturerId} 
+                                            onChange={e => setFormData({...formData, manufacturerId: e.target.value})}
+                                        >
+                                            <option value="">-- Chọn hãng --</option>
+                                            {manufacturers.map(m => (
+                                                <option key={m.id} value={m.id}>{m.name || `Hãng ${m.id}`}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Label className="fw-bold text-secondary">Series</Form.Label>
+                                        <Form.Select 
+                                            value={formData.seriesId} 
+                                            onChange={e => setFormData({...formData, seriesId: e.target.value})}
+                                        >
+                                            <option value="">-- Chọn series --</option>
+                                            {seriesList.map(s => (
+                                                <option key={s.id} value={s.id}>{s.slug || `Series ${s.id}`}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                </Row>
+                            </div>
                             
-                            {/* 🌟 Đã thay đổi: Nút chọn tệp cho phép chọn nhiều ảnh từ máy tính */}
                             <Form.Group className="mb-4 p-3 border rounded bg-light">
                                 <Form.Label className="fw-bold text-primary">📷 Chọn Ảnh Sản Phẩm (Nhiều ảnh)</Form.Label>
                                 <Form.Control 
@@ -207,7 +283,7 @@ const AdminProductPage = () => {
                                 <Form.Control type="text" placeholder="Tên sản phẩm (VN)" value={formData.nameVi} onChange={e => setFormData({...formData, nameVi: e.target.value})} />
                             </Form.Group>
                             <Form.Group className="mb-4">
-                                <Form.Control as="textarea" rows={3} placeholder="Mô tả chi tiết (VN)" value={formData.descVi} onChange={e => setFormData({...formData, descVi: e.target.value})} />
+                                <Form.Control as="textarea" rows={5} placeholder="Mô tả chi tiết (VN)" value={formData.descVi} onChange={e => setFormData({...formData, descVi: e.target.value})} />
                             </Form.Group>
 
                             <hr />
