@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Card, Button, Form, InputGroup, Spinner } from 'react-bootstrap';
 import { useLocation } from 'react-router-dom';
-import api from '../services/api'; // 1. NHỚ IMPORT API Ở ĐÂY NHÉ
+import api from '../services/api'; 
 
 const ANIME_AVATAR_URL = "https://image.pngaaa.com/429/5588429-middle.png"; 
 
@@ -27,7 +27,7 @@ const Chatbot = () => {
         return null;
     }
 
-    // 2. HÀM XỬ LÝ GỬI TIN NHẮN ĐÃ ĐƯỢC LẮP NÃO AI THẬT 👇
+    // 2. HÀM XỬ LÝ GỬI TIN NHẮN VÀ GỌI API
     const handleSend = async (e) => {
         e.preventDefault();
         if (!input.trim()) return;
@@ -55,7 +55,7 @@ const Chatbot = () => {
             setIsTyping(false); // Tắt hiệu ứng gõ chữ
         }
     };
-    // 👆 -------------------------------------------------- 👆
+    
 
     return (
         <>

@@ -65,12 +65,12 @@ const Header = () => {
             {/* ================= TẦNG 1: LOGO & TÌM KIẾM ================= */}
             <div className="container py-3 d-flex flex-wrap align-items-center justify-content-between">
                 
-                {/* 1. Logo (Bên trái) */}
+                {/*  Logo */}
                 <Link to="/" className="text-decoration-none text-white fw-bold fs-3 text-nowrap me-lg-5 mb-2 mb-lg-0">
-                    🇯🇵 JP Hobby
+                    🇯🇵 Shuminatsu
                 </Link>
 
-                {/* 2. Thanh tìm kiếm (Chính giữa - Chiếm không gian lớn) */}
+                {/*  Thanh tìm kiếm */}
                 <Form className="d-flex flex-grow-1 mx-lg-5 mb-3 mb-lg-0" onSubmit={handleSearch} style={{ maxWidth: '600px' }}>
                     <Form.Control
                         type="search"
@@ -84,7 +84,7 @@ const Header = () => {
                     </Button>
                 </Form>
 
-                {/* 3. Công cụ (Bên phải) */}
+                {/*  Công cụ */}
                 <div className="d-flex align-items-center gap-3">
                     {/* Ngôn ngữ */}
                     <NavDropdown 
@@ -132,7 +132,7 @@ const Header = () => {
                 </div>
             </div>
 
-            {/* ================= TẦNG 2: THANH MENU ĐIỀU HƯỚNG ================= */}
+            {/* TẦNG 2: THANH MENU ĐIỀU HƯỚNG */}
             <Navbar bg="dark" variant="dark" expand="lg" className="border-top border-secondary py-1">
                 <Container>
                     <Navbar.Toggle aria-controls="menu-navbar-nav" className="ms-auto border-0" />

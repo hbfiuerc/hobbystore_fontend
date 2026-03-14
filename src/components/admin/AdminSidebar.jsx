@@ -34,6 +34,15 @@ const AdminSidebar = () => {
 
                 <Nav.Item>
                     <Link 
+                        to="/admin/categories" 
+                        className={`nav-link text-white ${isActive('/admin/categories') ? 'active bg-primary' : ''}`}
+                    >
+                        🏷️ Quản lý Danh mục
+                    </Link>
+                </Nav.Item>
+
+                <Nav.Item>
+                    <Link 
                         to="/admin/orders" 
                         className={`nav-link text-white ${isActive('/admin/orders') ? 'active bg-primary' : ''}`}
                     >

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Container, Table, Button, Modal, Form, Row, Col, Image, Badge } from 'react-bootstrap';
+import { Container, Table, Button, Modal, Form, Row, Col, Image, Badge, InputGroup } from 'react-bootstrap';
 import api from '../../services/api';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { Link } from 'react-router-dom';
@@ -9,12 +9,15 @@ const AdminProductPage = () => {
     const [showModal, setShowModal] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null); 
     
-    // State chứa dữ liệu cho Dropdown
     const [manufacturers, setManufacturers] = useState([]);
     const [seriesList, setSeriesList] = useState([]);
     const [categories, setCategories] = useState([]);
 
-    // formData đã có thêm 3 trường ID
+    // 🌟 MỚI: State cho bộ lọc và tìm kiếm
+    const [searchTerm, setSearchTerm] = useState('');
+    const [filterCategory, setFilterCategory] = useState('');
+    const [filterManufacturer, setFilterManufacturer] = useState('');
+
     const [formData, setFormData] = useState({
         id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 0,
         manufacturerId: '', seriesId: '', categoryId: '',
@@ -23,7 +26,7 @@ const AdminProductPage = () => {
 
     useEffect(() => {
         fetchProducts();
-        fetchDropdownData(); // Gọi API lấy dữ liệu Dropdown khi mở trang
+        fetchDropdownData(); 
     }, []);
 
     const fetchProducts = async () => {
@@ -39,24 +42,31 @@ const AdminProductPage = () => {
         }
     };
 
-    // Hàm gọi 3 API để lấy dữ liệu Hãng, Series, Danh mục
     const fetchDropdownData = async () => {
         try {
-            // Sửa đường dẫn API nếu API của bạn là /api/admin/categories hoặc khác
             const [mfgRes, seriesRes, catRes] = await Promise.all([
-                api.get('/admin/manufacturers?size=100'), // Thêm size=100 để lấy hết
-                api.get('/admin/series?size=100'),
-                api.get('/admin/categories?size=100')
+                api.get('/admin/manufacturers'), 
+                api.get('/admin/series'),
+                api.get('/admin/categories')
             ]);
-            
-            // 🌟 SỬA Ở ĐÂY: Thêm .content để bóc dữ liệu nếu API trả về dạng Page
-            setManufacturers(mfgRes.data?.content || mfgRes.data || []);
-            setSeriesList(seriesRes.data?.content || seriesRes.data || []);
-            setCategories(catRes.data?.content || catRes.data || []);
+            setManufacturers(mfgRes.data || []);
+            setSeriesList(seriesRes.data || []);
+            setCategories(catRes.data || []);
         } catch (error) {
             console.error("Lỗi tải dữ liệu dropdown:", error);
         }
     };
+
+    // 🌟 MỚI: Logic lọc sản phẩm dựa trên các tiêu chí
+    const filteredProducts = products.filter(product => {
+        const matchSearch = (product.name?.toLowerCase().includes(searchTerm.toLowerCase()) || '') ||
+                            (product.sku?.toLowerCase().includes(searchTerm.toLowerCase()) || '');
+        
+        const matchCategory = filterCategory ? product.category?.id?.toString() === filterCategory : true;
+        const matchManufacturer = filterManufacturer ? product.manufacturer?.id?.toString() === filterManufacturer : true;
+        
+        return matchSearch && matchCategory && matchManufacturer;
+    });
 
     const handleShowModal = (product = null) => {
         if (product) {
@@ -71,8 +81,6 @@ const AdminProductPage = () => {
                 seriesId: product.series?.id || '',
                 categoryId: product.category?.id || '',
                 files: [], 
-                
-                // 🌟 SỬA Ở ĐÂY: Lấy đúng ngôn ngữ từ cục translations
                 nameVi: product.translations?.vi?.name || product.name || '', 
                 descVi: product.translations?.vi?.description || product.description || '',
                 nameJa: product.translations?.ja?.name || '', 
@@ -98,7 +106,6 @@ const AdminProductPage = () => {
         data.append('priceVnd', formData.priceVnd);
         data.append('stockQuantity', formData.stockQuantity);
         
-        // Đính kèm 3 ID vào gói hàng gửi đi
         if (formData.manufacturerId) data.append('manufacturerId', formData.manufacturerId);
         if (formData.seriesId) data.append('seriesId', formData.seriesId);
         if (formData.categoryId) data.append('categoryId', formData.categoryId);
@@ -114,9 +121,7 @@ const AdminProductPage = () => {
 
         try {
             await api.post('/admin/products', data, {
-                headers: {
-                    'Content-Type': 'multipart/form-data' 
-                }
+                headers: { 'Content-Type': 'multipart/form-data' }
             });
             alert(formData.id ? "Đã cập nhật sản phẩm thành công!" : "Đã thêm sản phẩm mới thành công!");
             setShowModal(false);
@@ -152,71 +157,135 @@ const AdminProductPage = () => {
                         &larr; Quay lại Dashboard
                     </Link>
                 </div>
+                
                 <div className="d-flex justify-content-between align-items-center mb-4">
                     <h2>📦 Quản Lý Sản Phẩm</h2>
-                    <Button variant="success" onClick={() => handleShowModal(null)}>+ Thêm Sản Phẩm Mới</Button>
+                    <Button variant="success" size="lg" className="fw-bold shadow-sm" onClick={() => handleShowModal(null)}>
+                        + Thêm Sản Phẩm Mới
+                    </Button>
                 </div>
 
-                <Table striped bordered hover className="shadow-sm bg-white align-middle">
-                    <thead className="bg-light">
-                        <tr>
-                            <th>ID</th>
-                            <th>Hình ảnh</th>
-                            <th>Tên sản phẩm (VN)</th>
-                            <th>Giá VND</th>
-                            <th className="text-center">Kho</th>
-                            <th className="text-center">Hành động</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {products.map(p => (
-                            <tr key={p.id}>
-                                <td>{p.id}</td>
-                                <td><Image src={p.thumbnail || "https://placehold.co/50x50"} style={{width: '50px', height: '50px', objectFit: 'cover'}} rounded /></td>
-                                <td><span className="fw-bold">{p.name}</span> <br/> <small className="text-muted">{p.sku}</small></td>
-                                <td className="fw-bold text-danger">{(p.price_vnd || 0).toLocaleString()} đ</td>
-                                <td className="text-center">
-                                    {p.stock_quantity > 0 
-                                        ? <Badge bg="primary" className="px-2 py-1">{p.stock_quantity}</Badge> 
-                                        : <Badge bg="secondary" className="px-2 py-1">Hết hàng</Badge>}
-                                </td>
-                                <td className="text-center">
-                                    <Button variant="primary" size="sm" className="me-2" onClick={() => handleShowModal(p)}>Sửa</Button>
-                                    <Button variant="danger" size="sm" onClick={() => handleDelete(p.id)}>Xóa</Button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </Table>
+                {/* 🌟 MỚI: KHỐI TÌM KIẾM VÀ LỌC SẢN PHẨM */}
+                <div className="bg-white p-3 rounded shadow-sm mb-4 border">
+                    <Row className="g-3">
+                        <Col md={5}>
+                            <InputGroup>
+                                <InputGroup.Text className="bg-light"><i className="bi bi-search"></i> 🔍</InputGroup.Text>
+                                <Form.Control 
+                                    placeholder="Tìm theo Tên hoặc Mã SKU..." 
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </InputGroup>
+                        </Col>
+                        <Col md={3}>
+                            <Form.Select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)}>
+                                <option value="">Tất cả Danh mục</option>
+                                {categories.map(c => <option key={c.id} value={c.id}>{c.slug}</option>)}
+                            </Form.Select>
+                        </Col>
+                        <Col md={3}>
+                            <Form.Select value={filterManufacturer} onChange={(e) => setFilterManufacturer(e.target.value)}>
+                                <option value="">Tất cả Hãng sản xuất</option>
+                                {manufacturers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                            </Form.Select>
+                        </Col>
+                        <Col md={1} className="d-grid">
+                            <Button variant="outline-secondary" onClick={() => {
+                                setSearchTerm(''); setFilterCategory(''); setFilterManufacturer('');
+                            }}>
+                                Xóa lọc
+                            </Button>
+                        </Col>
+                    </Row>
+                </div>
 
+                <div className="bg-white rounded shadow-sm border overflow-hidden">
+                    <Table hover responsive className="mb-0 align-middle">
+                        <thead className="bg-light text-secondary">
+                            <tr>
+                                <th className="py-3 px-4">ID</th>
+                                <th>Hình ảnh</th>
+                                <th>Tên sản phẩm & SKU</th>
+                                <th>Giá bán</th>
+                                <th className="text-center">Tồn kho</th>
+                                <th className="text-center">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {/* 🌟 MỚI: Hiển thị danh sách ĐÃ LỌC thay vì danh sách gốc */}
+                            {filteredProducts.length > 0 ? (
+                                filteredProducts.map(p => (
+                                    <tr key={p.id}>
+                                        <td className="px-4 fw-bold text-muted">#{p.id}</td>
+                                        <td>
+                                            <Image src={p.thumbnail || "https://placehold.co/50x50"} style={{width: '60px', height: '60px', objectFit: 'cover'}} className="rounded border" />
+                                        </td>
+                                        <td style={{ maxWidth: '300px' }}>
+                                            {/* Dùng text-truncate để cắt chữ thành ... và title để hiện full khi di chuột */}
+                                            <div 
+                                                className="fw-bold text-dark text-truncate" 
+                                                title={p.name}
+                                            >
+                                                {p.name}
+                                            </div>
+                                            <Badge bg="light" text="dark" className="border mt-1">
+                                                {p.sku}
+                                            </Badge>
+                                        </td>
+                                        <td className="fw-bold text-danger">{(p.price_vnd || 0).toLocaleString()} đ</td>
+                                        <td className="text-center">
+                                            {p.stock_quantity > 0 
+                                                ? <Badge bg="success" className="px-3 py-2 rounded-pill">{p.stock_quantity}</Badge> 
+                                                : <Badge bg="secondary" className="px-3 py-2 rounded-pill">Hết hàng</Badge>}
+                                        </td>
+                                        <td className="text-center">
+                                            <Button variant="outline-primary" size="sm" className="me-2 fw-bold px-3" onClick={() => handleShowModal(p)}>Sửa</Button>
+                                            <Button variant="outline-danger" size="sm" className="fw-bold px-3" onClick={() => handleDelete(p.id)}>Xóa</Button>
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="6" className="text-center py-5 text-muted">
+                                        Không tìm thấy sản phẩm nào phù hợp với bộ lọc. 🕵️‍♂️
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </Table>
+                </div>
+
+                {/* Modal Thêm/Sửa Sản Phẩm (Giữ nguyên như cũ) */}
                 <Modal show={showModal} onHide={() => setShowModal(false)} size="xl" backdrop="static">
-                    <Modal.Header closeButton>
-                        <Modal.Title>{editingProduct ? `Sửa sản phẩm #${editingProduct.id}` : "Thêm sản phẩm mới"}</Modal.Title>
+                    <Modal.Header closeButton className="bg-light">
+                        <Modal.Title className="fw-bold">
+                            {editingProduct ? `Sửa sản phẩm: ${editingProduct.sku}` : "📦 Thêm Sản Phẩm Mới"}
+                        </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body>
+                    <Modal.Body className="p-4">
                         <Form>
                             <Row className="mb-3">
                                 <Col md={6}>
-                                    <Form.Label className="fw-bold">Mã SKU</Form.Label>
+                                    <Form.Label className="fw-bold text-secondary">Mã SKU</Form.Label>
                                     <Form.Control type="text" value={formData.sku} onChange={e => setFormData({...formData, sku: e.target.value})} />
                                 </Col>
                                 <Col md={6}>
-                                    <Form.Label className="fw-bold">Số lượng kho</Form.Label>
+                                    <Form.Label className="fw-bold text-secondary">Số lượng kho</Form.Label>
                                     <Form.Control type="number" value={formData.stockQuantity} onChange={e => setFormData({...formData, stockQuantity: e.target.value})} />
                                 </Col>
                             </Row>
                             <Row className="mb-4">
                                 <Col md={6}>
-                                    <Form.Label className="fw-bold">Giá JPY (Yên)</Form.Label>
+                                    <Form.Label className="fw-bold text-secondary">Giá JPY (Yên)</Form.Label>
                                     <Form.Control type="number" value={formData.priceJpy} onChange={handleJpyChange} />
                                 </Col>
                                 <Col md={6}>
-                                    <Form.Label className="fw-bold">Giá VND (Tự tính)</Form.Label>
+                                    <Form.Label className="fw-bold text-secondary">Giá VND (Tự tính)</Form.Label>
                                     <Form.Control type="number" value={formData.priceVnd} onChange={e => setFormData({...formData, priceVnd: e.target.value})} />
                                 </Col>
                             </Row>
 
-                            {/* 🌟 MỚI: KHỐI CHỌN DANH MỤC, HÃNG, SERIES */}
                             <div className="p-3 bg-light border rounded mb-4">
                                 <Row>
                                     <Col md={4}>
@@ -226,9 +295,7 @@ const AdminProductPage = () => {
                                             onChange={e => setFormData({...formData, categoryId: e.target.value})}
                                         >
                                             <option value="">-- Chọn danh mục --</option>
-                                            {categories.map(c => (
-                                                <option key={c.id} value={c.id}>{c.slug || `Danh mục ${c.id}`}</option>
-                                            ))}
+                                            {categories.map(c => <option key={c.id} value={c.id}>{c.slug}</option>)}
                                         </Form.Select>
                                     </Col>
                                     <Col md={4}>
@@ -238,9 +305,7 @@ const AdminProductPage = () => {
                                             onChange={e => setFormData({...formData, manufacturerId: e.target.value})}
                                         >
                                             <option value="">-- Chọn hãng --</option>
-                                            {manufacturers.map(m => (
-                                                <option key={m.id} value={m.id}>{m.name || `Hãng ${m.id}`}</option>
-                                            ))}
+                                            {manufacturers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                                         </Form.Select>
                                     </Col>
                                     <Col md={4}>
@@ -250,20 +315,16 @@ const AdminProductPage = () => {
                                             onChange={e => setFormData({...formData, seriesId: e.target.value})}
                                         >
                                             <option value="">-- Chọn series --</option>
-                                            {seriesList.map(s => (
-                                                <option key={s.id} value={s.id}>{s.slug || `Series ${s.id}`}</option>
-                                            ))}
+                                            {seriesList.map(s => <option key={s.id} value={s.id}>{s.slug}</option>)}
                                         </Form.Select>
                                     </Col>
                                 </Row>
                             </div>
                             
-                            <Form.Group className="mb-4 p-3 border rounded bg-light">
+                            <Form.Group className="mb-4 p-3 border rounded bg-light border-primary border-opacity-25">
                                 <Form.Label className="fw-bold text-primary">📷 Chọn Ảnh Sản Phẩm (Nhiều ảnh)</Form.Label>
                                 <Form.Control 
-                                    type="file" 
-                                    multiple 
-                                    accept="image/*"
+                                    type="file" multiple accept="image/*"
                                     onChange={e => setFormData({...formData, files: e.target.files})} 
                                 />
                                 <Form.Text className="text-muted d-block mt-2">
@@ -277,8 +338,8 @@ const AdminProductPage = () => {
                                 )}
                             </Form.Group>
 
-                            <hr />
-                            <h5 className="mb-3">🇻🇳 Thông tin Tiếng Việt</h5>
+                            <hr className="my-4"/>
+                            <h5 className="mb-3 text-primary fw-bold">🇻🇳 Thông tin Tiếng Việt</h5>
                             <Form.Group className="mb-3">
                                 <Form.Control type="text" placeholder="Tên sản phẩm (VN)" value={formData.nameVi} onChange={e => setFormData({...formData, nameVi: e.target.value})} />
                             </Form.Group>
@@ -286,8 +347,8 @@ const AdminProductPage = () => {
                                 <Form.Control as="textarea" rows={5} placeholder="Mô tả chi tiết (VN)" value={formData.descVi} onChange={e => setFormData({...formData, descVi: e.target.value})} />
                             </Form.Group>
 
-                            <hr />
-                            <h5 className="mb-3">🇯🇵 Thông tin Tiếng Nhật (Tùy chọn)</h5>
+                            <hr className="my-4"/>
+                            <h5 className="mb-3 text-danger fw-bold">🇯🇵 Thông tin Tiếng Nhật (Tùy chọn)</h5>
                             <Form.Group className="mb-3">
                                 <Form.Control type="text" placeholder="商品名 (Tên tiếng Nhật)" value={formData.nameJa} onChange={e => setFormData({...formData, nameJa: e.target.value})} />
                             </Form.Group>
@@ -296,9 +357,9 @@ const AdminProductPage = () => {
                             </Form.Group>
                         </Form>
                     </Modal.Body>
-                    <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowModal(false)}>Hủy</Button>
-                        <Button variant="primary" onClick={handleSave}>
+                    <Modal.Footer className="bg-light">
+                        <Button variant="outline-secondary" className="fw-bold px-4" onClick={() => setShowModal(false)}>Hủy</Button>
+                        <Button variant="primary" className="fw-bold px-4" onClick={handleSave}>
                             {editingProduct ? "Cập nhật & Upload" : "Thêm mới & Upload"}
                         </Button>
                     </Modal.Footer>
