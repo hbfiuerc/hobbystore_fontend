@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { Container, Table, Badge, Spinner } from 'react-bootstrap';
 import api from '../services/api';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next'; // 1. Import hook
-
+import { useTranslation } from 'react-i18next'; 
 const MyOrdersPage = () => {
-    const { t } = useTranslation(); // 2. Lấy hàm t()
+    const { t } = useTranslation(); 
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -16,7 +15,7 @@ const MyOrdersPage = () => {
             .finally(() => setLoading(false));
     }, []);
 
-    // 3. Dùng t() để dịch các trạng thái
+    i
     const getStatusBadge = (status) => {
         switch(status) {
             case 'PENDING': return <Badge bg="warning" text="dark" className="px-2 py-1">{t('orders.statusPending')}</Badge>;
@@ -30,25 +29,25 @@ const MyOrdersPage = () => {
 
     if (loading) return <Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container>;
 
-    // Hàm gọi API và ép trình duyệt tải file PDF về máy
+    
     const handleDownloadInvoice = async (orderId) => {
         try {
-            // 1. Gọi API với responseType là 'blob' (Bắt buộc để đọc file)
+            
             const response = await api.get(`/orders/${orderId}/export-invoice`, {
                 responseType: 'blob' 
             });
 
-            // 2. Tạo một URL ảo (Object URL) từ dữ liệu nhị phân trả về
+            
             const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
             
-            // 3. Tạo một thẻ <a> ẩn, gán link và tự động click để tải
+            
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `JP_Hobby_Invoice_${orderId}.pdf`); // Tên file
+            link.setAttribute('download', `JP_Hobby_Invoice_${orderId}.pdf`); 
             document.body.appendChild(link);
             link.click();
             
-            // 4. Dọn dẹp bộ nhớ sau khi tải xong
+            
             link.parentNode.removeChild(link);
             window.URL.revokeObjectURL(url);
             

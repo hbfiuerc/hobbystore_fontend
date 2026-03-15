@@ -15,10 +15,10 @@ const AdminOrderPage = () => {
     const fetchOrders = async () => {
         try {
             const res = await api.get('/admin/orders');
-            // Xử lý dữ liệu trả về (hỗ trợ cả List trực tiếp hoặc Page.content)
+            
             const dataList = res.data.content || res.data || [];
             
-            // Sắp xếp đơn hàng mới nhất lên đầu (nếu Backend chưa sắp xếp)
+            
             const sortedData = [...dataList].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             setOrders(sortedData);
         } catch (error) {
@@ -45,7 +45,7 @@ const AdminOrderPage = () => {
     const handleStatusChange = async (orderId, newStatus) => {
         try {
             await api.put(`/admin/orders/${orderId}/status`, { status: newStatus });
-            // Không dùng alert nữa để tránh khó chịu cho Admin, thay bằng cập nhật state trực tiếp
+            
             setOrders(prevOrders => 
                 prevOrders.map(order => 
                     order.id === orderId ? { ...order, status: newStatus } : order
@@ -58,25 +58,25 @@ const AdminOrderPage = () => {
 
     if (loading) return <AdminLayout><Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container></AdminLayout>;
 
-    // Hàm gọi API và ép trình duyệt tải file PDF về máy
+   
     const handleDownloadInvoice = async (orderId) => {
         try {
-            // 1. Gọi API với responseType là 'blob' (Bắt buộc để đọc file)
+            
             const response = await api.get(`/orders/${orderId}/export-invoice`, {
                 responseType: 'blob' 
             });
 
-            // 2. Tạo một URL ảo (Object URL) từ dữ liệu nhị phân trả về
+            
             const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
             
-            // 3. Tạo một thẻ <a> ẩn, gán link và tự động click để tải
+            
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `JP_Hobby_Invoice_${orderId}.pdf`); // Tên file
+            link.setAttribute('download', `JP_Hobby_Invoice_${orderId}.pdf`); 
             document.body.appendChild(link);
             link.click();
             
-            // 4. Dọn dẹp bộ nhớ sau khi tải xong
+            
             link.parentNode.removeChild(link);
             window.URL.revokeObjectURL(url);
             

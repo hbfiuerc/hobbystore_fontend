@@ -3,10 +3,10 @@ import { Container, Row, Col, Form, Button, Card, Alert, Spinner } from 'react-b
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { AuthContext } from '../context/AuthContext';
-import { useTranslation } from 'react-i18next'; // 1. Import hook
+import { useTranslation } from 'react-i18next'; 
 
 const CheckoutPage = () => {
-    const { t } = useTranslation(); // 2. Khởi tạo hàm dịch
+    const { t } = useTranslation(); 
     const navigate = useNavigate();
     const { user } = useContext(AuthContext);
 
@@ -94,21 +94,26 @@ const CheckoutPage = () => {
         try {
             setLoading(true);
             
-            // 1. Luôn tạo đơn hàng trước (Trạng thái mặc định: PENDING)
-            await api.post('/orders', payload);
             
-            // Xóa giỏ hàng sau khi tạo đơn thành công
+            const orderRes = await api.post('/orders', payload);
+            
+            
+            const createdOrder = orderRes.data; 
+            const newOrderId = createdOrder.id;
+
+            
             localStorage.removeItem('cart');
             window.dispatchEvent(new Event('storage')); 
 
-            // 2. NẾU CHỌN THANH TOÁN VNPAY -> CHUYỂN HƯỚNG
+            
             if (formData.paymentMethod === 'VNPAY') {
-                // Gọi API lấy link VNPay
-                const vnpayRes = await api.get(`/payment/create_url?amount=${totalAmount}&orderInfo=Thanh toan don hang JPHobby`);
-                // Chuyển trang sang hệ thống VNPay
+                
+                const vnpayRes = await api.get(`/payment/create_url?amount=${totalAmount}&orderInfo=Thanh toan don hang JPHobby&orderId=${newOrderId}`);
+                
+                
                 window.location.href = vnpayRes.data.url; 
             } 
-            // 3. NẾU LÀ COD -> VỀ TRANG LỊCH SỬ ĐƠN HÀNG NHƯ CŨ
+            
             else {
                 alert(t('checkout.success', "Đặt hàng thành công! Cảm ơn bạn đã mua sắm."));
                 navigate('/my-orders'); 
@@ -195,6 +200,7 @@ const CheckoutPage = () => {
                                         id="pay-vnpay"
                                         checked={formData.paymentMethod === 'VNPAY'}
                                         onChange={handleChange}
+                                        className="mt-2"
                                     />
                                 </div>                              
                             </Card.Body>

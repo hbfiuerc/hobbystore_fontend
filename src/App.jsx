@@ -18,8 +18,9 @@ import CartPage from './pages/CartPage';
 import Chatbot from './components/Chatbot';
 import ProductList from './pages/ProductList';
 import AdminCategoryPage from './pages/admin/AdminCategoryPage'; 
-
-
+import AdminManufacturerPage from './pages/admin/AdminManufacturerPage';
+import AdminSeriesPage from './pages/admin/AdminSeriesPage';
+import PaymentResultPage from './pages/PaymentResultPage';
 
 
 function App() {
@@ -47,7 +48,9 @@ function App() {
             <Route path="/products" element={<ProductList />} />
             <Route path="/search" element={<ProductList />} />
             <Route path="/admin/categories" element={<AdminCategoryPage />} />
-            {/* Sau này thêm các route khác vào đây */}
+            <Route path="/admin/manufacturers" element={<AdminManufacturerPage />} />
+            <Route path="/admin/series" element={<AdminSeriesPage />} />
+            <Route path="/payment-result" element={<PaymentResultPage />} />
             
           </Routes>
         </main>

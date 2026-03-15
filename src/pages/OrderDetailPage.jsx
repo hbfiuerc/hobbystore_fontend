@@ -40,12 +40,12 @@ const OrderDetailPage = () => {
         }
     };
 
-    // --- HÀM THÔNG MINH ĐỂ QUÉT ẢNH ---
+    
     const getProductImage = (item) => {
-        // 1. Nếu Backend trả về chuẩn trong productImage
+        
         if (item.productImage) return item.productImage;
         
-        // 2. Nếu Backend trả về object product lồng bên trong (giống Admin)
+        
         const product = item.product;
         if (product) {
             if (product.thumbnail) return product.thumbnail;
@@ -59,8 +59,8 @@ const OrderDetailPage = () => {
         return "https://placehold.co/60x60?text=No+Image";
     };
 
-    // --- TÍNH TOÁN LẠI TIỀN PHÒNG KHI BACKEND TRẢ VỀ NULL ---
-    // Tính tổng tiền các món hàng (Tạm tính)
+    
+    // Tính tổng tiền các món hàng 
     const calculatedTotalAmount = order.items?.reduce((sum, item) => sum + (item.subTotal || (item.price * item.quantity) || 0), 0) || 0;
     const finalAmount = order.finalAmount || calculatedTotalAmount;
     const shippingFee = order.shippingFee || (finalAmount - calculatedTotalAmount); // Suy ra phí ship nếu có

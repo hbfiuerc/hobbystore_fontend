@@ -43,6 +43,24 @@ const AdminSidebar = () => {
 
                 <Nav.Item>
                     <Link 
+                        to="/admin/manufacturers" 
+                        className={`nav-link text-white ${isActive('/admin/manufacturers') ? 'active bg-primary' : ''}`}
+                    >
+                        🏭 Quản lý Hãng sản xuất
+                    </Link>
+                </Nav.Item>
+
+                <Nav.Item>
+                    <Link 
+                        to="/admin/series" 
+                        className={`nav-link text-white ${isActive('/admin/series') ? 'active bg-primary' : ''}`}
+                    >
+                        📚 Quản lý Series
+                    </Link>
+                </Nav.Item>
+
+                <Nav.Item>
+                    <Link 
                         to="/admin/orders" 
                         className={`nav-link text-white ${isActive('/admin/orders') ? 'active bg-primary' : ''}`}
                     >

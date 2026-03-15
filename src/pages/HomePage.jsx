@@ -28,11 +28,11 @@ const HomePage = () => {
     return (
         <div className="bg-light pb-5">
             
-            {/* 3. GỌI BANNER SLIDER RA ĐÂY (Thay thế cho toàn bộ cục Carousel cũ) 👇 */}
+            
             <BannerSlider />
 
             <Container>
-                {/* CHÍNH SÁCH CỬA HÀNG */}
+                
                 <Row className="mb-5 text-center g-4 mt-2">
                     <Col md={4}>
                         <Card className="border-0 shadow-sm h-100 py-3">
@@ -63,7 +63,7 @@ const HomePage = () => {
                     </Col>
                 </Row>
 
-                {/* KHU VỰC SẢN PHẨM MỚI NHẤT */}
+                
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 border-bottom pb-3">
                     <h2 className="fw-bold text-uppercase mb-3 mb-md-0">
                         <span className="text-danger">🔥</span> {t('home.latestProducts', 'Sản phẩm mới nhất')}

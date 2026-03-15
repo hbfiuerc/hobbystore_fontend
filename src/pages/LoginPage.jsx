@@ -10,27 +10,25 @@ const LoginPage = () => {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     
-    const { login } = useContext(AuthContext); // Lấy hàm login từ Context
-    const navigate = useNavigate(); // Dùng để chuyển trang
+    const { login } = useContext(AuthContext); 
+    const navigate = useNavigate(); 
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
 
         try {
-            // 1. Gọi API Backend
-            // Backend trả về chuỗi Token trực tiếp (String)
+            
             const response = await api.post('/auth/login', {
                 username: username,
                 password: password
             });
 
-            // 2. Lưu vào Context & LocalStorage
-            // Lưu ý: Vì API login của bạn chỉ trả về String Token, ta lấy username từ input form
+            
             const token = response.data; 
             login(token, username);
 
-            // 3. Chuyển hướng về trang chủ
+            
             alert("Đăng nhập thành công!");
             navigate('/');
 
@@ -45,15 +43,14 @@ const LoginPage = () => {
             const googleToken = credentialResponse.credential;
             const res = await api.post('/auth/google', { token: googleToken });
             
-            // Xử lý dữ liệu trả về từ Backend
-            // Giả sử backend trả về JSON có chứa token và email/username
-            const token = res.data.accessToken || res.data; // Tùy thuộc backend bạn trả về kiểu gì
+            
+            const token = res.data.accessToken || res.data; 
             const username = res.data.user?.email || "Google User"; 
             
-            // 1. Dùng Context để lưu Token chuẩn chỉ
+            
             login(token, username);
             
-            // 2. Chuyển hướng mượt mà không bị reload lại trang
+            
             alert("Đăng nhập bằng Google thành công!");
             navigate('/'); 
             

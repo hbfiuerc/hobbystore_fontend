@@ -16,7 +16,7 @@ const AdminOrderDetailPage = () => {
     const fetchOrderDetail = async () => {
         try {
             const res = await api.get(`/admin/orders/${id}`);
-            console.log("Order Data:", res.data); // Log để kiểm tra
+            console.log("Order Data:", res.data); 
             setOrder(res.data);
         } catch (error) {
             console.error(error);
@@ -36,37 +36,37 @@ const AdminOrderDetailPage = () => {
         }
     };
 
-    // --- HÀM XỬ LÝ DỮ LIỆU JSON PHỨC TẠP ---
     
-    // 1. Lấy tên sản phẩm (Ưu tiên Tiếng Việt > Snapshot > Tiếng Nhật)
+    
+    // Lấy tên sản phẩm 
     const getProductName = (item) => {
         const product = item.product;
         
-        // Cách 1: Tìm trong translations xem có tiếng Việt (vi) không
+        
         if (product && product.translations) {
             const vi = product.translations.find(t => t.id.languageCode === 'vi');
             if (vi) return vi.name;
-            // Nếu không có vi, lấy cái đầu tiên tìm được
+            
             if (product.translations.length > 0) return product.translations[0].name;
         }
 
-        // Cách 2: Lấy từ snapshot (tên lúc mua)
+        
         if (item.productNameSnapshot) return item.productNameSnapshot;
 
         return "Sản phẩm không xác định";
     };
 
-    // 2. Lấy hình ảnh (Ưu tiên Thumbnail > Ảnh đầu tiên)
+    
     const getProductImage = (item) => {
         const product = item.product;
         if (product && product.images && product.images.length > 0) {
             const thumb = product.images.find(img => img.isThumbnail);
             return thumb ? thumb.imageUrl : product.images[0].imageUrl;
         }
-        return "https://via.placeholder.com/50"; // Ảnh mặc định nếu không có
+        return "https://via.placeholder.com/50"; 
     };
 
-    // 3. Hiển thị Badge trạng thái
+    
     const getStatusBadge = (status) => {
         const map = {
             'PENDING': { bg: 'secondary', text: 'Chờ xử lý' },
@@ -85,7 +85,7 @@ const AdminOrderDetailPage = () => {
     if (loading) return <Container className="text-center py-5"><Spinner animation="border"/></Container>;
     if (!order) return <Container className="text-center py-5">Không tìm thấy đơn hàng</Container>;
 
-    // Lấy items an toàn
+    
     const items = order.items || order.orderItems || [];
 
     return (
@@ -103,7 +103,7 @@ const AdminOrderDetailPage = () => {
                 </div>
 
                 <Row>
-                    {/* CỘT TRÁI: THÔNG TIN */}
+                    
                     <Col md={4}>
                         <Card className="shadow-sm mb-4">
                             <Card.Header className="fw-bold bg-light">Thông tin khách hàng</Card.Header>
@@ -131,7 +131,7 @@ const AdminOrderDetailPage = () => {
                         </Card>
                     </Col>
 
-                    {/* CỘT PHẢI: SẢN PHẨM */}
+                    
                     <Col md={8}>
                         <Card className="shadow-sm">
                             <Card.Header className="fw-bold bg-light">Sản phẩm</Card.Header>
@@ -146,10 +146,10 @@ const AdminOrderDetailPage = () => {
                                 </thead>
                                 <tbody>
                                     {items.length > 0 ? items.map((item, index) => {
-                                        // Sử dụng hàm helper đã viết ở trên để lấy dữ liệu an toàn
+                                        
                                         const name = getProductName(item);
                                         const imgUrl = getProductImage(item);
-                                        const price = item.priceAtPurchase || item.price || 0; // JSON của bạn dùng priceAtPurchase
+                                        const price = item.priceAtPurchase || item.price || 0; 
                                         const total = price * item.quantity;
 
                                         return (

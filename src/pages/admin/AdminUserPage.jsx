@@ -25,7 +25,7 @@ const AdminUserPage = () => {
             try {
                 await api.delete(`/admin/users/${id}`);
                 alert("Đã xóa thành công!");
-                fetchUsers(); // Load lại bảng
+                fetchUsers(); 
             } catch (error) {
                 alert("Lỗi: " + (error.response?.data || "Không thể xóa user này"));
             }
@@ -90,7 +90,7 @@ const AdminUserPage = () => {
                                         variant="outline-danger" 
                                         size="sm" 
                                         onClick={() => handleDelete(user.id)}
-                                        disabled={user.username === 'admin'} // Không cho xóa chính mình (nếu tên là admin)
+                                        disabled={user.username === 'admin'} 
                                     >
                                         Xóa
                                     </Button>

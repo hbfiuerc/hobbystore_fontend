@@ -27,7 +27,7 @@ const AdminDashboardPage = () => {
 
     if (!stats) return <AdminLayout><Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container></AdminLayout>;
 
-    // Cấu hình dữ liệu biểu đồ an toàn
+    
     const chartDataList = stats.chartData || [];
     const chartData = {
         labels: chartDataList.map(item => item.month || 'N/A'),

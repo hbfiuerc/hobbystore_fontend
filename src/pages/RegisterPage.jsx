@@ -32,7 +32,7 @@ const RegisterPage = () => {
         e.preventDefault();
         setError('');
 
-        // 1. Validate cơ bản ở Frontend
+        // Validate cơ bản ở Frontend
         if (formData.password !== formData.confirmPassword) {
             setError("Mật khẩu xác nhận không khớp!");
             return;
@@ -40,8 +40,7 @@ const RegisterPage = () => {
 
         setLoading(true);
         try {
-            // 2. Gọi API Backend
-            // Lưu ý: Cấu trúc body phải khớp với RegisterRequest DTO bên Spring Boot
+            // Gọi API Backend
             await api.post('/auth/register', {
                 username: formData.username,
                 password: formData.password,
@@ -50,13 +49,13 @@ const RegisterPage = () => {
                 phoneNumber: formData.phoneNumber
             });
 
-            // 3. Thành công -> Chuyển sang trang Login
+            // Thành công -> Chuyển sang trang Login
             alert("Đăng ký thành công! Vui lòng đăng nhập.");
             navigate('/login');
 
         } catch (err) {
             console.error(err);
-            // Lấy thông báo lỗi từ Backend trả về (nếu có)
+            // Lấy thông báo lỗi từ Backend trả về 
             const errorMsg = err.response?.data?.message || err.response?.data || "Đăng ký thất bại. Vui lòng thử lại!";
             setError(errorMsg);
         } finally {

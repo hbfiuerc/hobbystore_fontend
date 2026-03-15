@@ -36,7 +36,7 @@ const Chatbot = () => {
         // Hiển thị tin nhắn của user lên màn hình
         setMessages(prev => [...prev, { sender: 'user', text: userMsg }]);
         setInput('');
-        setIsTyping(true); // Bật hiệu ứng "AI đang gõ chữ..."
+        setIsTyping(true); 
 
         try {
             // Gọi API xuống Spring Boot

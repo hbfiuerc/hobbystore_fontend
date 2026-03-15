@@ -125,7 +125,7 @@ const ProfilePage = () => {
                             {msg.content && <Alert variant={msg.type}>{msg.content}</Alert>}
 
                             <Form onSubmit={handleUpdate}>
-                                {/* EMAIL ĐÃ QUAY TRỞ LẠI 👇 */}
+                                
                                 <Form.Group className="mb-4">
                                     <Form.Label className="fw-bold">Email đăng nhập</Form.Label>
                                     <Form.Control 
@@ -138,7 +138,7 @@ const ProfilePage = () => {
                                         Email không thể thay đổi.
                                     </Form.Text>
                                 </Form.Group>
-                                {/* 👆 ------------------- 👆 */}
+                                
 
                                 <Row>
                                     <Col md={6}>

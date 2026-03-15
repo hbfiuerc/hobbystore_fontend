@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Table, Button } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next'; // 1. Import hook dịch thuật
+import { useTranslation } from 'react-i18next'; 
 
 const CartPage = () => {
-    const { t } = useTranslation(); // 2. Lấy hàm t()
+    const { t } = useTranslation(); 
     const navigate = useNavigate();
     const [cartItems, setCartItems] = useState([]);
 
@@ -17,7 +17,7 @@ const CartPage = () => {
         const newCart = cartItems.filter((_, index) => index !== indexToRemove);
         setCartItems(newCart);
         localStorage.setItem('cart', JSON.stringify(newCart));
-        window.dispatchEvent(new Event('storage')); // Cập nhật số trên Header
+        window.dispatchEvent(new Event('storage')); 
     };
 
     const totalAmount = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
@@ -38,7 +38,7 @@ const CartPage = () => {
         <Container className="py-5" style={{ minHeight: '80vh' }}>
             <h2 className="mb-4 fw-bold">🛒 {t('cart.title', 'Giỏ Hàng Của Bạn')}</h2>
             <Row className="g-4">
-                {/* CỘT TRÁI: BẢNG SẢN PHẨM */}
+                
                 <Col lg={8}>
                     <Card className="shadow-sm border-0 mb-4">
                         <Table responsive className="mb-0 align-middle table-hover">
@@ -82,7 +82,7 @@ const CartPage = () => {
                     </Card>
                 </Col>
 
-                {/* CỘT PHẢI: TÓM TẮT ĐƠN HÀNG */}
+                
                 <Col lg={4}>
                     <Card className="shadow-sm border-0 position-sticky" style={{ top: '20px' }}>
                         <Card.Body className="p-4">

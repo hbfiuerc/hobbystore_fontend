@@ -4,7 +4,7 @@ import { Container, Row, Col, Card, Spinner, Alert, Badge } from 'react-bootstra
 import api from '../services/api';
 
 const SearchPage = () => {
-    // Lấy từ khóa từ URL (VD: ?keyword=luffy)
+    // Lấy từ khóa từ URL 
     const [searchParams] = useSearchParams();
     const keyword = searchParams.get('keyword') || '';
     
@@ -20,7 +20,7 @@ const SearchPage = () => {
             setLoading(true);
             setError(null);
             try {
-                // Gọi API tìm kiếm xuống Backend (truyền thêm lang=vi để lấy tiếng Việt)
+                // Gọi API tìm kiếm xuống Backend 
                 const res = await api.get('/products/search', {
                     params: { 
                         keyword: keyword,
@@ -28,9 +28,9 @@ const SearchPage = () => {
                     }
                 });
                 if (res.data && res.data.content) {
-                    setProducts(res.data.content); // Lấy mảng sản phẩm bên trong 'content'
+                    setProducts(res.data.content); 
                 } else {
-                    setProducts(res.data || []);   // Phòng hờ backend trả về null
+                    setProducts(res.data || []);   
                 }
             } catch (err) {
                 console.error("Lỗi khi tìm kiếm:", err);

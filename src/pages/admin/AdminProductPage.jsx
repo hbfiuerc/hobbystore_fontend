@@ -213,7 +213,7 @@ const AdminProductPage = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {/* 🌟 MỚI: Hiển thị danh sách ĐÃ LỌC thay vì danh sách gốc */}
+                            
                             {filteredProducts.length > 0 ? (
                                 filteredProducts.map(p => (
                                     <tr key={p.id}>
@@ -222,7 +222,7 @@ const AdminProductPage = () => {
                                             <Image src={p.thumbnail || "https://placehold.co/50x50"} style={{width: '60px', height: '60px', objectFit: 'cover'}} className="rounded border" />
                                         </td>
                                         <td style={{ maxWidth: '300px' }}>
-                                            {/* Dùng text-truncate để cắt chữ thành ... và title để hiện full khi di chuột */}
+                                            
                                             <div 
                                                 className="fw-bold text-dark text-truncate" 
                                                 title={p.name}
@@ -256,7 +256,7 @@ const AdminProductPage = () => {
                     </Table>
                 </div>
 
-                {/* Modal Thêm/Sửa Sản Phẩm (Giữ nguyên như cũ) */}
+                
                 <Modal show={showModal} onHide={() => setShowModal(false)} size="xl" backdrop="static">
                     <Modal.Header closeButton className="bg-light">
                         <Modal.Title className="fw-bold">
