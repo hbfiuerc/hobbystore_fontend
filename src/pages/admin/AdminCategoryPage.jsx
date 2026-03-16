@@ -10,7 +10,7 @@ const AdminCategoryPage = () => {
     const [editingCategory, setEditingCategory] = useState(null); 
     
     const [formData, setFormData] = useState({
-        id: null, slug: '' // Thêm các trường khác nếu Database của bạn có (vd: name, description)
+        id: null, slug: '' 
     });
 
     useEffect(() => {

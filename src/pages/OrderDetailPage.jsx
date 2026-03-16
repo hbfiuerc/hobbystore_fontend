@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Container, Card, Row, Col, Table, Badge, Spinner } from 'react-bootstrap';
+import { Container, Card, Row, Col, Table, Badge, Spinner, Button } from 'react-bootstrap';
 import api from '../services/api';
 
 const OrderDetailPage = () => {
@@ -9,43 +9,46 @@ const OrderDetailPage = () => {
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const fetchOrderDetail = async () => {
-            try {
-                const response = await api.get(`/orders/${id}`);
-                setOrder(response.data);
-            } catch (error) {
-                console.error("Lỗi:", error);
-                alert("Không thể tải thông tin đơn hàng (hoặc bạn không có quyền xem)!");
-                navigate('/my-orders');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchOrderDetail();
+    // 1. Hàm gọi API được đưa ra ngoài và bọc bởi useCallback để tái sử dụng
+    const fetchOrderDetail = useCallback(async () => {
+        try {
+            const response = await api.get(`/orders/${id}`);
+            setOrder(response.data);
+        } catch (error) {
+            console.error("Lỗi:", error);
+            alert("Không thể tải thông tin đơn hàng (hoặc bạn không có quyền xem)!");
+            navigate('/my-orders');
+        } finally {
+            setLoading(false);
+        }
     }, [id, navigate]);
+
+    useEffect(() => {
+        fetchOrderDetail();
+    }, [fetchOrderDetail]);
 
     if (loading) return <Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container>;
     if (!order) return null;
 
+    // Hàm hiển thị Badge trạng thái
     const getStatusBadge = (status) => {
         switch(status) {
             case 'PENDING': return <Badge bg="warning" text="dark" className="px-3 py-2 fs-6">Chờ xử lý</Badge>;
-            case 'PROCESSING': return <Badge bg="info" className="px-3 py-2 fs-6">Đang chuẩn bị</Badge>;
-            case 'SHIPPED': return <Badge bg="primary" className="px-3 py-2 fs-6">Đang giao hàng</Badge>;
+            case 'CONFIRMED': return <Badge bg="info" text="dark" className="px-3 py-2 fs-6">Đã xác nhận</Badge>; // Cho VNPAY
+            case 'PROCESSING': return <Badge bg="primary" className="px-3 py-2 fs-6">Đang chuẩn bị</Badge>;
+            case 'SHIPPED': return <Badge bg="info" className="px-3 py-2 fs-6">Đang giao hàng</Badge>;
             case 'COMPLETED': return <Badge bg="success" className="px-3 py-2 fs-6">Hoàn thành</Badge>;
             case 'CANCELLED': return <Badge bg="danger" className="px-3 py-2 fs-6">Đã hủy</Badge>;
             default: return <Badge bg="secondary" className="px-3 py-2 fs-6">{status}</Badge>;
         }
     };
 
-    
+    // Hàm lấy ảnh sản phẩm an toàn
     const getProductImage = (item) => {
-        
+        // Ưu tiên lấy ảnh trực tiếp từ DTO (nếu Backend đã gửi)
         if (item.productImage) return item.productImage;
         
-        
+        // Hoặc tìm sâu vào object product (dự phòng)
         const product = item.product;
         if (product) {
             if (product.thumbnail) return product.thumbnail;
@@ -55,15 +58,33 @@ const OrderDetailPage = () => {
             }
         }
         
-        // 3. Fallback mặc định
+        // Fallback mặc định nếu không có ảnh nào
         return "https://placehold.co/60x60?text=No+Image";
     };
 
-    
-    // Tính tổng tiền các món hàng 
+    // Hàm xử lý Hủy đơn hàng
+    const handleCancelOrder = async () => {
+        const confirmCancel = window.confirm("Bạn có chắc chắn muốn hủy đơn hàng này không?");
+        if (!confirmCancel) return;
+
+        try {
+            // Dùng biến `id` lấy từ useParams ở trên
+            await api.put(`/orders/${id}/cancel`);
+            alert("Đã hủy đơn hàng thành công!");
+            
+            // Gọi lại hàm fetch để cập nhật giao diện ngay lập tức
+            fetchOrderDetail(); 
+            
+        } catch (err) {
+            console.error(err);
+            alert(err.response?.data || "Có lỗi xảy ra khi hủy đơn hàng.");
+        }
+    };
+
+    // Tính toán tiền bạc
     const calculatedTotalAmount = order.items?.reduce((sum, item) => sum + (item.subTotal || (item.price * item.quantity) || 0), 0) || 0;
     const finalAmount = order.finalAmount || calculatedTotalAmount;
-    const shippingFee = order.shippingFee || (finalAmount - calculatedTotalAmount); // Suy ra phí ship nếu có
+    const shippingFee = order.shippingFee || (finalAmount - calculatedTotalAmount); 
 
     return (
         <Container className="py-5">
@@ -89,6 +110,20 @@ const OrderDetailPage = () => {
                             <p className="mb-2"><strong className="text-muted">Địa chỉ:</strong> {order.shippingAddress}</p>
                             <p className="mb-2"><strong className="text-muted">Ngày đặt:</strong> {order.createdAt ? new Date(order.createdAt).toLocaleString('vi-VN') : 'N/A'}</p>
                             <p className="mb-0"><strong className="text-muted">Thanh toán:</strong> {order.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : order.paymentMethod}</p>
+                            
+                            {/* CHỈ HIỆN NÚT HỦY KHI ĐƠN HÀNG ĐANG CHỜ XỬ LÝ */}
+                            {order.status === 'PENDING' && (
+                                <div className="mt-4 pt-3 border-top">
+                                    <Button 
+                                        variant="outline-danger" 
+                                        className="w-100 fw-bold"
+                                        onClick={handleCancelOrder}
+                                    >
+                                        <i className="bi bi-x-circle me-2"></i>
+                                        Hủy đơn hàng
+                                    </Button>
+                                </div>
+                            )}
                         </Card.Body>
                     </Card>
                 </Col>
@@ -111,7 +146,6 @@ const OrderDetailPage = () => {
                                     <tr key={index}>
                                         <td>
                                             <div className="d-flex align-items-center">
-                                                {/* GỌI HÀM LẤY ẢNH Ở ĐÂY 👇 */}
                                                 <img 
                                                     src={getProductImage(item)} 
                                                     alt={item.productName}
@@ -130,7 +164,6 @@ const OrderDetailPage = () => {
                             <tfoot className="bg-light">
                                 <tr>
                                     <td colSpan="3" className="text-end text-muted">Tạm tính:</td>
-                                    {/* SỬ DỤNG BIẾN ĐÃ TÍNH TOÁN LẠI 👇 */}
                                     <td className="text-end fw-bold">{calculatedTotalAmount.toLocaleString()} đ</td>
                                 </tr>
                                 <tr>

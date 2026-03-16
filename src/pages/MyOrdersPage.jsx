@@ -15,7 +15,6 @@ const MyOrdersPage = () => {
             .finally(() => setLoading(false));
     }, []);
 
-    i
     const getStatusBadge = (status) => {
         switch(status) {
             case 'PENDING': return <Badge bg="warning" text="dark" className="px-2 py-1">{t('orders.statusPending')}</Badge>;
