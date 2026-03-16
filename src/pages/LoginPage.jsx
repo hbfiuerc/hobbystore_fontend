@@ -1,12 +1,14 @@
 import { useState, useContext } from 'react';
 import { Container, Form, Button, Card, Alert } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import api from '../services/api'; // Axios instance đã cấu hình
-import { AuthContext } from '../context/AuthContext'; // Gọi Context
+import api from '../services/api'; 
+import { AuthContext } from '../context/AuthContext'; 
 import { GoogleLogin } from '@react-oauth/google';
+import { Link } from 'react-router-dom';
 
 const LoginPage = () => {
-    const [username, setUsername] = useState('');
+    
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     
@@ -18,23 +20,20 @@ const LoginPage = () => {
         setError('');
 
         try {
-            
             const response = await api.post('/auth/login', {
-                username: username,
+                email: email, 
                 password: password
             });
 
-            
             const token = response.data; 
-            login(token, username);
+            login(token, email); 
 
-            
             alert("Đăng nhập thành công!");
             navigate('/');
 
         } catch (err) {
             console.error(err);
-            setError('Sai tên đăng nhập hoặc mật khẩu!');
+            setError('Sai email hoặc mật khẩu!'); 
         }
     };
 
@@ -43,13 +42,10 @@ const LoginPage = () => {
             const googleToken = credentialResponse.credential;
             const res = await api.post('/auth/google', { token: googleToken });
             
-            
             const token = res.data.accessToken || res.data; 
             const username = res.data.user?.email || "Google User"; 
             
-            
             login(token, username);
-            
             
             alert("Đăng nhập bằng Google thành công!");
             navigate('/'); 
@@ -69,12 +65,12 @@ const LoginPage = () => {
                     
                     <Form onSubmit={handleSubmit}>
                         <Form.Group className="mb-3">
-                            <Form.Label>Username</Form.Label>
+                            <Form.Label>Email đăng nhập</Form.Label>
                             <Form.Control 
-                                type="text" 
-                                placeholder="Nhập username" 
-                                value={username}
-                                onChange={(e) => setUsername(e.target.value)}
+                                type="email" 
+                                placeholder="Nhập email của bạn" 
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                                 required
                             />
                         </Form.Group>
@@ -88,20 +84,30 @@ const LoginPage = () => {
                                 onChange={(e) => setPassword(e.target.value)}
                                 required
                             />
+                            <div className="text-end mt-2">
+                                <Link to="/forgot-password" className="text-decoration-none fw-bold" style={{ fontSize: '0.9rem' }}>
+                                    Quên mật khẩu?
+                                </Link>
+                            </div>
                         </Form.Group>
-
-                            <Button variant="primary" type="submit" className="w-100">
-                                Đăng nhập
-                            </Button>
-                        </Form>
-                        <hr />
-                        <div className="text-center mb-3">Hoặc đăng nhập bằng</div>
-                        <GoogleLogin
-                            onSuccess={handleGoogleSuccess}
-                            onError={() => {
-                                console.log('Login Failed');
-                            }}
-                        />
+                            
+                        <Button variant="primary" type="submit" className="w-100">
+                            Đăng nhập
+                        </Button>
+                    </Form>
+                    <hr />
+                    <div className="text-center mb-3">Hoặc đăng nhập bằng</div>
+                    <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={() => {
+                            console.log('Login Failed');
+                        }}
+                    />
+                    
+                    {/* chuyển sang Đăng ký  */}
+                    <div className="text-center mt-4 border-top pt-3">
+                        <small>Chưa có tài khoản? <Link to="/register" className="fw-bold">Đăng ký ngay</Link></small>
+                    </div>
                 </Card.Body>
             </Card>
         </Container>

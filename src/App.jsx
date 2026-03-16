@@ -21,7 +21,7 @@ import AdminCategoryPage from './pages/admin/AdminCategoryPage';
 import AdminManufacturerPage from './pages/admin/AdminManufacturerPage';
 import AdminSeriesPage from './pages/admin/AdminSeriesPage';
 import PaymentResultPage from './pages/PaymentResultPage';
-
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
 
 function App() {
   return (
@@ -51,6 +51,8 @@ function App() {
             <Route path="/admin/manufacturers" element={<AdminManufacturerPage />} />
             <Route path="/admin/series" element={<AdminSeriesPage />} />
             <Route path="/payment-result" element={<PaymentResultPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
             
           </Routes>
         </main>
