@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
 import Header from './components/Header';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
@@ -46,7 +47,7 @@ function App() {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/products" element={<ProductList />} />
-            <Route path="/search" element={<ProductList />} />
+            {/* <Route path="/search" element={<ProductList />} /> */}
             <Route path="/admin/categories" element={<AdminCategoryPage />} />
             <Route path="/admin/manufacturers" element={<AdminManufacturerPage />} />
             <Route path="/admin/series" element={<AdminSeriesPage />} />
@@ -57,10 +58,16 @@ function App() {
           </Routes>
         </main>
         <footer className="bg-dark text-white text-center py-3">
-          &copy; 2026 Japanese Hobby Store - Graduation Project
+          &copy; 2026 Shuminatsu - Nguyễn Xuân Tùng
         </footer>
       </div>
       <Chatbot />
+      <ToastContainer 
+          position="top-right" 
+          autoClose={2000} 
+          hideProgressBar={false}
+          theme="colored" 
+      />
     </Router>
   );
 }

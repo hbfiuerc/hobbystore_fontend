@@ -13,7 +13,7 @@ const AdminProductPage = () => {
     const [seriesList, setSeriesList] = useState([]);
     const [categories, setCategories] = useState([]);
 
-    // 🌟 MỚI: State cho bộ lọc và tìm kiếm
+    // State cho bộ lọc và tìm kiếm
     const [searchTerm, setSearchTerm] = useState('');
     const [filterCategory, setFilterCategory] = useState('');
     const [filterManufacturer, setFilterManufacturer] = useState('');
@@ -21,6 +21,7 @@ const AdminProductPage = () => {
     const [formData, setFormData] = useState({
         id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 0,
         manufacturerId: '', seriesId: '', categoryId: '',
+        status: 'IN_STOCK', conditionRank: 'NEW', 
         files: [], nameVi: '', descVi: '', nameJa: '', descJa: ''
     });
 
@@ -57,7 +58,7 @@ const AdminProductPage = () => {
         }
     };
 
-    // 🌟 MỚI: Logic lọc sản phẩm dựa trên các tiêu chí
+    // Logic lọc sản phẩm dựa trên các tiêu chí
     const filteredProducts = products.filter(product => {
         const matchSearch = (product.name?.toLowerCase().includes(searchTerm.toLowerCase()) || '') ||
                             (product.sku?.toLowerCase().includes(searchTerm.toLowerCase()) || '');
@@ -80,6 +81,11 @@ const AdminProductPage = () => {
                 manufacturerId: product.manufacturer?.id || '',
                 seriesId: product.series?.id || '',
                 categoryId: product.category?.id || '',
+                
+                
+                status: product.status || 'IN_STOCK', 
+                conditionRank: product.condition_rank || 'NEW',
+                
                 files: [], 
                 nameVi: product.translations?.vi?.name || product.name || '', 
                 descVi: product.translations?.vi?.description || product.description || '',
@@ -91,6 +97,7 @@ const AdminProductPage = () => {
             setFormData({
                 id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 10,
                 manufacturerId: '', seriesId: '', categoryId: '',
+                status: 'IN_STOCK', conditionRank: 'NEW', 
                 files: [], nameVi: '', descVi: '', nameJa: '', descJa: ''
             });
         }
@@ -109,6 +116,10 @@ const AdminProductPage = () => {
         if (formData.manufacturerId) data.append('manufacturerId', formData.manufacturerId);
         if (formData.seriesId) data.append('seriesId', formData.seriesId);
         if (formData.categoryId) data.append('categoryId', formData.categoryId);
+        
+        
+        if (formData.status) data.append('status', formData.status);
+        if (formData.conditionRank) data.append('conditionRank', formData.conditionRank);
 
         data.append('nameVi', formData.nameVi);
         data.append('descVi', formData.descVi);
@@ -165,7 +176,7 @@ const AdminProductPage = () => {
                     </Button>
                 </div>
 
-                {/* 🌟 MỚI: KHỐI TÌM KIẾM VÀ LỌC SẢN PHẨM */}
+                {/* KHỐI TÌM KIẾM VÀ LỌC SẢN PHẨM */}
                 <div className="bg-white p-3 rounded shadow-sm mb-4 border">
                     <Row className="g-3">
                         <Col md={5}>
@@ -213,7 +224,6 @@ const AdminProductPage = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            
                             {filteredProducts.length > 0 ? (
                                 filteredProducts.map(p => (
                                     <tr key={p.id}>
@@ -222,7 +232,6 @@ const AdminProductPage = () => {
                                             <Image src={p.thumbnail || "https://placehold.co/50x50"} style={{width: '60px', height: '60px', objectFit: 'cover'}} className="rounded border" />
                                         </td>
                                         <td style={{ maxWidth: '300px' }}>
-                                            
                                             <div 
                                                 className="fw-bold text-dark text-truncate" 
                                                 title={p.name}
@@ -285,6 +294,37 @@ const AdminProductPage = () => {
                                     <Form.Control type="number" value={formData.priceVnd} onChange={e => setFormData({...formData, priceVnd: e.target.value})} />
                                 </Col>
                             </Row>
+
+                            
+                            <div className="p-3 bg-white border border-info rounded mb-4 shadow-sm">
+                                <Row>
+                                    <Col md={6}>
+                                        <Form.Label className="fw-bold text-info">Trạng thái bán</Form.Label>
+                                        <Form.Select 
+                                            value={formData.status} 
+                                            onChange={e => setFormData({...formData, status: e.target.value})}
+                                        >
+                                            <option value="IN_STOCK">Còn hàng (In Stock)</option>
+                                            <option value="OUT_OF_STOCK">Tạm hết hàng (Out of Stock)</option>
+                                            <option value="PRE_ORDER">Cho phép đặt trước (Pre-order)</option>
+                                            <option value="COMING_SOON">Sắp ra mắt (Coming Soon)</option>
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Label className="fw-bold text-info">Tình trạng (Condition)</Form.Label>
+                                        <Form.Select 
+                                            value={formData.conditionRank} 
+                                            onChange={e => setFormData({...formData, conditionRank: e.target.value})}
+                                        >
+                                            <option value="NEW">Mới 100% (New/Sealed)</option>
+                                            <option value="LIKE_NEW">Như mới (Like New/Rank S)</option>
+                                            <option value="GOOD">Tốt (Good/Rank A)</option>
+                                            <option value="FAIR">Khá (Fair/Rank B)</option>
+                                            <option value="POOR">Cũ/Trầy xước (Poor/Rank C)</option>
+                                        </Form.Select>
+                                    </Col>
+                                </Row>
+                            </div>
 
                             <div className="p-3 bg-light border rounded mb-4">
                                 <Row>

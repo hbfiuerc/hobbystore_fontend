@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-// 1. Đã xóa 'Carousel' khỏi import vì chúng ta không dùng trực tiếp ở đây nữa
 import { Container, Row, Col, Card, Badge } from 'react-bootstrap'; 
 import api from '../services/api';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
-// 2. IMPORT COMPONENT BANNER SLIDER VỪA TẠO 👇
 import BannerSlider from '../components/BannerSlider';
 
 const HomePage = () => {

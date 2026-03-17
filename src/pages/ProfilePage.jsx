@@ -2,8 +2,10 @@ import { useEffect, useState, useContext } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert, Spinner } from 'react-bootstrap';
 import api from '../services/api';
 import { AuthContext } from '../context/AuthContext';
+import { useTranslation } from 'react-i18next'; 
 
 const ProfilePage = () => {
+    const { t } = useTranslation(); 
     const { user } = useContext(AuthContext); 
     const [profile, setProfile] = useState({
         fullName: '',
@@ -42,7 +44,7 @@ const ProfilePage = () => {
             setProfile(response.data);
         } catch (error) {
             console.error(error);
-            setMsg({ type: 'danger', content: 'Không thể tải thông tin cá nhân!' });
+            setMsg({ type: 'danger', content: t('profile.errLoad', 'Không thể tải thông tin cá nhân!') });
         } finally {
             setLoading(false);
         }
@@ -100,12 +102,12 @@ const ProfilePage = () => {
 
         try {
             await api.put('/users/profile', payload);
-            setMsg({ type: 'success', content: 'Cập nhật hồ sơ thành công!' });
+            setMsg({ type: 'success', content: t('profile.successUpdate', 'Cập nhật hồ sơ thành công!') });
             setProfile(payload); 
             setAddrForm({ provinceCode: '', provinceName: '', districtCode: '', districtName: '', wardCode: '', wardName: '', street: '' });
         } catch (error) {
             console.error(error);
-            setMsg({ type: 'danger', content: 'Lỗi cập nhật: ' + (error.response?.data || 'Lỗi hệ thống') });
+            setMsg({ type: 'danger', content: t('profile.errUpdate', 'Lỗi cập nhật: ') + (error.response?.data || t('profile.sysErr', 'Lỗi hệ thống')) });
         }
     };
 
@@ -113,13 +115,13 @@ const ProfilePage = () => {
 
     return (
         <Container className="py-5">
-            <h2 className="mb-4 text-center fw-bold">Hồ Sơ Của Tôi</h2>
+            <h2 className="mb-4 text-center fw-bold">{t('profile.title', 'Hồ Sơ Của Tôi')}</h2>
 
             <Row className="justify-content-center">
                 <Col md={8}>
                     <Card className="shadow-sm border-0">
                         <Card.Header className="bg-primary text-white fw-bold py-3 fs-5">
-                            Thông tin tài khoản: {user?.username}
+                            {t('profile.accountInfo', 'Thông tin tài khoản:')} {user?.username}
                         </Card.Header>
                         <Card.Body className="p-4">
                             {msg.content && <Alert variant={msg.type}>{msg.content}</Alert>}
@@ -127,7 +129,7 @@ const ProfilePage = () => {
                             <Form onSubmit={handleUpdate}>
                                 
                                 <Form.Group className="mb-4">
-                                    <Form.Label className="fw-bold">Email đăng nhập</Form.Label>
+                                    <Form.Label className="fw-bold">{t('profile.emailLabel', 'Email đăng nhập')}</Form.Label>
                                     <Form.Control 
                                         type="email" 
                                         value={profile.email || ''} 
@@ -135,7 +137,7 @@ const ProfilePage = () => {
                                         className="bg-light text-muted"
                                     />
                                     <Form.Text className="text-muted">
-                                        Email không thể thay đổi.
+                                        {t('profile.emailNote', 'Email không thể thay đổi.')}
                                     </Form.Text>
                                 </Form.Group>
                                 
@@ -143,7 +145,7 @@ const ProfilePage = () => {
                                 <Row>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label className="fw-bold">Họ và tên</Form.Label>
+                                            <Form.Label className="fw-bold">{t('profile.fullName', 'Họ và tên')}</Form.Label>
                                             <Form.Control 
                                                 type="text" 
                                                 value={profile.fullName || ''} 
@@ -154,7 +156,7 @@ const ProfilePage = () => {
                                     </Col>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label className="fw-bold">Số điện thoại</Form.Label>
+                                            <Form.Label className="fw-bold">{t('profile.phone', 'Số điện thoại')}</Form.Label>
                                             <Form.Control 
                                                 type="tel" 
                                                 value={profile.phone || ''} 
@@ -167,17 +169,17 @@ const ProfilePage = () => {
 
                                 {/* PHẦN HIỂN THỊ & CẬP NHẬT ĐỊA CHỈ */}
                                 <div className="mt-4 p-4 border rounded bg-light">
-                                    <h5 className="fw-bold mb-3 text-primary">📍 Địa chỉ nhận hàng</h5>
+                                    <h5 className="fw-bold mb-3 text-primary">📍 {t('profile.addressTitle', 'Địa chỉ nhận hàng')}</h5>
                                     
                                     <Alert variant="info" className="mb-4 py-2">
-                                        <strong>Đang lưu:</strong> {profile.address || <span className="text-muted fst-italic">Chưa có thông tin</span>}
+                                        <strong>{t('profile.savedAddress', 'Đang lưu:')}</strong> {profile.address || <span className="text-muted fst-italic">{t('profile.noInfo', 'Chưa có thông tin')}</span>}
                                     </Alert>
 
-                                    <p className="fw-bold mb-2">Cập nhật địa chỉ mới (Chọn từ danh sách):</p>
+                                    <p className="fw-bold mb-2">{t('profile.updateAddress', 'Cập nhật địa chỉ mới (Chọn từ danh sách):')}</p>
                                     <Row className="g-2 mb-3">
                                         <Col md={4}>
                                             <Form.Select value={addrForm.provinceCode} onChange={handleProvinceChange}>
-                                                <option value="">-- Chọn Tỉnh/Thành --</option>
+                                                <option value="">{t('profile.selectProvince', '-- Chọn Tỉnh/Thành --')}</option>
                                                 {provinces.map(p => (
                                                     <option key={p.code} value={p.code}>{p.name}</option>
                                                 ))}
@@ -185,7 +187,7 @@ const ProfilePage = () => {
                                         </Col>
                                         <Col md={4}>
                                             <Form.Select value={addrForm.districtCode} onChange={handleDistrictChange} disabled={!addrForm.provinceCode}>
-                                                <option value="">-- Chọn Quận/Huyện --</option>
+                                                <option value="">{t('profile.selectDistrict', '-- Chọn Quận/Huyện --')}</option>
                                                 {districts.map(d => (
                                                     <option key={d.code} value={d.code}>{d.name}</option>
                                                 ))}
@@ -193,7 +195,7 @@ const ProfilePage = () => {
                                         </Col>
                                         <Col md={4}>
                                             <Form.Select value={addrForm.wardCode} onChange={handleWardChange} disabled={!addrForm.districtCode}>
-                                                <option value="">-- Chọn Phường/Xã --</option>
+                                                <option value="">{t('profile.selectWard', '-- Chọn Phường/Xã --')}</option>
                                                 {wards.map(w => (
                                                     <option key={w.code} value={w.code}>{w.name}</option>
                                                 ))}
@@ -204,7 +206,7 @@ const ProfilePage = () => {
                                     <Form.Group>
                                         <Form.Control 
                                             type="text" 
-                                            placeholder="Nhập Số nhà, Tên đường/Ngõ/Xóm..." 
+                                            placeholder={t('profile.streetPlaceholder', 'Nhập Số nhà, Tên đường/Ngõ/Xóm...')}
                                             value={addrForm.street}
                                             onChange={(e) => setAddrForm(prev => ({...prev, street: e.target.value}))}
                                             disabled={!addrForm.wardCode}
@@ -214,7 +216,7 @@ const ProfilePage = () => {
 
                                 <div className="d-flex justify-content-end mt-4">
                                     <Button variant="primary" type="submit" size="lg" className="px-5 fw-bold rounded-pill">
-                                        Lưu thay đổi
+                                        {t('profile.saveBtn', 'Lưu thay đổi')}
                                     </Button>
                                 </div>
                             </Form>

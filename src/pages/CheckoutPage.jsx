@@ -1,16 +1,20 @@
 import { useState, useEffect, useContext } from 'react';
 import { Container, Row, Col, Form, Button, Card, Alert, Spinner } from 'react-bootstrap';
-import { useNavigate, Link } from 'react-router-dom';
+
+import { useNavigate, Link, useLocation } from 'react-router-dom'; 
 import api from '../services/api';
 import { AuthContext } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next'; 
+import { toast } from 'react-toastify';
 
 const CheckoutPage = () => {
     const { t } = useTranslation(); 
     const navigate = useNavigate();
+    const location = useLocation(); 
     const { user } = useContext(AuthContext);
 
-    const [cartItems, setCartItems] = useState([]);
+    
+    const [cartItems, setCartItems] = useState([]); 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [userId, setUserId] = useState(null);
@@ -23,19 +27,14 @@ const CheckoutPage = () => {
     });
 
     useEffect(() => {
+        // 1. Chặn khách chưa đăng nhập
         if (!user) {
             alert(t('checkout.errLogin', "Vui lòng đăng nhập để tiến hành đặt hàng!"));
             navigate('/login');
             return;
         }
 
-        const savedCart = JSON.parse(localStorage.getItem('cart')) || [];
-        if (savedCart.length === 0) {
-            navigate('/cart'); 
-            return;
-        }
-        setCartItems(savedCart);
-
+        // 2. Luôn luôn lấy thông tin Profile
         const fetchUserProfile = async () => {
             try {
                 const res = await api.get('/users/profile');
@@ -55,9 +54,22 @@ const CheckoutPage = () => {
                 console.error("Không thể lấy thông tin profile:", err);
             }
         };
-
         fetchUserProfile();
-    }, [user, navigate, t]);
+
+        // 3. Phân nhánh dữ liệu thanh toán
+        if (location.state && location.state.isBuyNow) {
+            // Trường hợp 1: "Mua Ngay"
+            setCartItems(location.state.items); // 🌟 SỬA LỖI 2: Dùng setCartItems thay vì setCheckoutItems
+        } else {
+            // Trường hợp 2: Từ "Giỏ hàng"
+            const savedCart = JSON.parse(localStorage.getItem('cart')) || [];
+            if (savedCart.length === 0) {
+                navigate('/cart'); 
+                return;
+            }
+            setCartItems(savedCart); // 🌟 SỬA LỖI 2
+        }   
+    }, [user, navigate, t, location]); 
 
     const totalAmount = cartItems.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
 
@@ -94,29 +106,26 @@ const CheckoutPage = () => {
         try {
             setLoading(true);
             
-            
             const orderRes = await api.post('/orders', payload);
-            
             
             const createdOrder = orderRes.data; 
             const newOrderId = createdOrder.id;
 
-            
-            localStorage.removeItem('cart');
-            window.dispatchEvent(new Event('storage')); 
-
+            // 🌟 SỬA LỖI 3: CHỈ xóa Giỏ hàng gốc nếu khách KHÔNG dùng nút "Mua ngay"
+            if (!location.state?.isBuyNow) {
+                localStorage.removeItem('cart');
+                window.dispatchEvent(new Event('storage')); 
+            }
             
             if (formData.paymentMethod === 'VNPAY') {
-                
                 const vnpayRes = await api.get(`/payment/create_url?amount=${totalAmount}&orderInfo=Thanh toan don hang JPHobby&orderId=${newOrderId}`);
-                
-                
                 window.location.href = vnpayRes.data.url; 
             } 
-            
             else {
-                alert(t('checkout.success', "Đặt hàng thành công! Cảm ơn bạn đã mua sắm."));
-                navigate('/my-orders'); 
+                toast.success(t('checkout.success', "Đặt hàng thành công! Cảm ơn bạn đã mua sắm."));
+                setTimeout(() => {
+                    navigate('/my-orders'); 
+                }, 2000);
             }
 
         } catch (err) {
