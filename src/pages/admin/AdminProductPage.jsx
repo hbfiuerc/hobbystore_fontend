@@ -21,7 +21,7 @@ const AdminProductPage = () => {
     const [formData, setFormData] = useState({
         id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 0,
         manufacturerId: '', seriesId: '', categoryId: '',
-        status: 'IN_STOCK', conditionRank: 'NEW', 
+        status: 'IN_STOCK', conditionRank: 'NEW', releaseDate: '',
         files: [], nameVi: '', descVi: '', nameJa: '', descJa: ''
     });
 
@@ -81,6 +81,7 @@ const AdminProductPage = () => {
                 manufacturerId: product.manufacturer?.id || '',
                 seriesId: product.series?.id || '',
                 categoryId: product.category?.id || '',
+                releaseDate: product.release_date || '',
                 
                 
                 status: product.status || 'IN_STOCK', 
@@ -120,6 +121,7 @@ const AdminProductPage = () => {
         
         if (formData.status) data.append('status', formData.status);
         if (formData.conditionRank) data.append('conditionRank', formData.conditionRank);
+        if (formData.releaseDate) data.append('releaseDate', formData.releaseDate);
 
         data.append('nameVi', formData.nameVi);
         data.append('descVi', formData.descVi);
@@ -357,6 +359,14 @@ const AdminProductPage = () => {
                                             <option value="">-- Chọn series --</option>
                                             {seriesList.map(s => <option key={s.id} value={s.id}>{s.slug}</option>)}
                                         </Form.Select>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Label className="fw-bold text-secondary">Ngày phát hành (Release Date)</Form.Label>
+                                        <Form.Control 
+                                            type="date" 
+                                            value={formData.releaseDate} 
+                                            onChange={e => setFormData({...formData, releaseDate: e.target.value})} 
+                                        />
                                     </Col>
                                 </Row>
                             </div>

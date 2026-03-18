@@ -154,7 +154,15 @@ const resources = {
         policyPack: "Đóng gói cẩn thận",
         policyPackDesc: "bọc chống sốc dày dặn hộp cacton siêu cứng.",
         policyReturn: "Hỗ trợ đổi trả nếu lỗi từ nhà sản xuất trong vòng 7 ngày."
-      }
+      },
+      wishlist: { 
+        loginRequired: "Vui lòng đăng nhập...", 
+        errLoad: "Không thể tải...", 
+        removed: "Đã xóa khỏi danh sách", 
+        title: "Danh sách yêu thích của tôi", 
+        empty: "Bạn chưa yêu thích sản phẩm nào.", 
+        goShopping: "Khám phá ngay",
+        deleteBtn: "Xóa" }
     }
   },
   ja: {
@@ -308,7 +316,14 @@ const resources = {
         policyPack: "丁寧な梱包",
         policyPackDesc: "硬質段ボールと厚手の緩衝材を使用。",
         policyReturn: "初期不良の場合は7日以内の返品・交換をサポートします。"
-      }
+      },
+      wishlist: { "loginRequired": "ログインしてください...", 
+        errLoad: "読み込めませんでした", 
+        removed: "お気に入りから削除しました", 
+        title: "マイウィッシュリスト", 
+        empty: "お気に入りの商品はまだありません。", 
+        goShopping: "買い物を始める", 
+        deleteBtn: "削除" }
     }
   }
 };

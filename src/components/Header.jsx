@@ -104,7 +104,11 @@ const Header = () => {
                             {cartCount}
                         </Badge>
                     </Link>
-
+                    {user && (
+                        <Link to="/wishlist" className="text-white text-decoration-none me-4 position-relative">
+                            <i className="bi bi-heart fs-4"></i>
+                        </Link>
+                    )}
                     {/* Tài khoản */}
                     {user ? (
                         <NavDropdown title={<span className="text-warning fw-bold">{user.username}</span>} id="user-dropdown" align="end">

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Button, Form, Badge, Spinner, Image, InputGroup } from 'react-bootstrap';
 import api from '../services/api';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../context/AuthContext';
 
 const ProductDetailPage = () => {
     
@@ -15,7 +16,17 @@ const ProductDetailPage = () => {
     const [loading, setLoading] = useState(true);
     const [quantity, setQuantity] = useState(1);
     const [mainImage, setMainImage] = useState('');
+
+    const { user } = useContext(AuthContext);
+    const [isWishlisted, setIsWishlisted] = useState(false);
     
+    useEffect(() => {
+        if (user && product) {
+            api.get(`/wishlists/check?productId=${product.id}`)
+            .then(res => setIsWishlisted(res.data))
+            .catch(err => console.error(err));
+        }
+    }, [user, product]);
     
     const currentLang = i18n.language || 'vi'; 
 
@@ -47,6 +58,21 @@ const ProductDetailPage = () => {
 
         fetchProductDetail();
     }, [id, currentLang, navigate, t]); 
+
+    const handleToggleWishlist = async () => {
+        if (!user) {
+            toast.info("Vui lòng đăng nhập để thêm vào danh sách yêu thích!");
+            navigate('/login');
+            return;
+        }
+        try {
+            await api.post(`/wishlists/toggle?productId=${product.id}`);
+            setIsWishlisted(!isWishlisted);
+            toast.success(!isWishlisted ? "Đã thêm vào danh sách yêu thích ❤️" : "Đã bỏ yêu thích 💔");
+        } catch (err) {
+            toast.error("Lỗi hệ thống!");
+        }
+    };
 
     const handleAddToCart = () => {
         const cartItem = {
@@ -98,6 +124,7 @@ const ProductDetailPage = () => {
 
     if (loading) return <Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container>;
     if (!product) return null;
+    console.log("DỮ LIỆU SẢN PHẨM TỪ BACKEND TRẢ VỀ:", product);
 
     return (
         <Container className="py-5 bg-white mt-4 rounded shadow-sm">
@@ -211,6 +238,15 @@ const ProductDetailPage = () => {
                                 {product.manufacturer?.name || t('product.updating', "Đang cập nhật")}
                             </Col>
                         </Row>
+                        {(product.release_date || product.releaseDate) && (
+                            <Row className="mb-2">
+                                <Col xs={4} className="text-muted">{t('product.releaseDate', 'Ngày phát hành:')}</Col>
+                                <Col xs={8} className="fw-bold text-success">
+                                    <i className="bi bi-calendar-check me-1"></i>
+                                    {new Date(product.release_date || product.releaseDate).toLocaleDateString('vi-VN')}
+                                </Col>
+                            </Row>
+                        )}
                         <Row className="mb-2">
                             <Col xs={4} className="text-muted">{t('product.series', 'Series (Tác phẩm):')}</Col>
                             <Col xs={8} className="fw-bold">
@@ -227,18 +263,31 @@ const ProductDetailPage = () => {
 
                     {/* LỰA CHỌN MUA HÀNG / LIÊN HỆ  */}
                     {product.status === 'PRE_ORDER' ? (
-                        // HÀNG ĐẶT TRƯỚC 
+                        
                         <div className="mt-4 pt-3 border-top">
-                            <a 
-                                href="https://www.facebook.com/share/1RrLEGVjKs/" 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="btn btn-primary btn-lg w-100 fw-bold text-white d-flex align-items-center justify-content-center shadow-sm"
-                                style={{ backgroundColor: '#1877F2', borderColor: '#1877F2' }} 
-                            >
-                                <i className="bi bi-facebook me-2 fs-5"></i> 
-                                {t('product.contactPreOrder', 'LIÊN HỆ ĐẶT TRƯỚC QUA FACEBOOK')}
-                            </a>
+                            <div className="d-flex gap-3">
+                                <a 
+                                    href="https://www.facebook.com/share/1RrLEGVjKs/" 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="btn btn-primary btn-lg flex-grow-1 fw-bold text-white d-flex align-items-center justify-content-center shadow-sm"
+                                    style={{ backgroundColor: '#1877F2', borderColor: '#1877F2' }} 
+                                >
+                                    <i className="bi bi-facebook me-2 fs-5"></i> 
+                                    {t('product.contactPreOrder', 'LIÊN HỆ ĐẶT TRƯỚC')}
+                                </a>
+                                
+                                {/* NÚT YÊU THÍCH CHO HÀNG PRE-ORDER */}
+                                <Button 
+                                    variant={isWishlisted ? "danger" : "outline-danger"} 
+                                    size="lg" 
+                                    className="px-3 shadow-sm"
+                                    onClick={handleToggleWishlist}
+                                    title="Thêm vào yêu thích"
+                                >
+                                    <i className={`bi ${isWishlisted ? 'bi-heart-fill' : 'bi-heart'} fs-5`}></i>
+                                </Button>
+                            </div>
                             <small className="text-muted d-block mt-2 text-center">
                                 * {t('product.preOrderNote', 'Sản phẩm này là hàng đặt trước. Vui lòng nhắn tin để biết chi tiết giá cọc và ngày phát hành.')}
                             </small>
@@ -308,6 +357,15 @@ const ProductDetailPage = () => {
                                     onClick={handleBuyNow}
                                 >
                                     {t('product.buyNowBtn', 'MUA NGAY')}
+                                </Button>
+                                <Button 
+                                    variant={isWishlisted ? "danger" : "outline-danger"} 
+                                    size="lg" 
+                                    className="px-3"
+                                    onClick={handleToggleWishlist}
+                                    title="Thêm vào yêu thích"
+                                >
+                                    <i className={`bi ${isWishlisted ? 'bi-heart-fill' : 'bi-heart'} fs-5`}></i>
                                 </Button>
                             </div>
                         </div>
