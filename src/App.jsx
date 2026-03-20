@@ -25,6 +25,7 @@ import PaymentResultPage from './pages/PaymentResultPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import WishlistPage from './pages/WishlistPage';
 import AddressPage from './pages/AddressPage';
+import PreorderGuidePage from './pages/PreorderGuidePage';
 
 function App() {
   return (
@@ -57,6 +58,7 @@ function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/my-addresses" element={<AddressPage />} />
+            <Route path="/huong-dan-pre-order" element={<PreorderGuidePage />} />
 
             
           </Routes>

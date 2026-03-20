@@ -9,7 +9,11 @@ const OrderDetailPage = () => {
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // 1. Hàm gọi API được đưa ra ngoài và bọc bởi useCallback để tái sử dụng
+    
+    const formatMoney = (amount) => {
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
+    };
+
     const fetchOrderDetail = useCallback(async () => {
         try {
             const response = await api.get(`/orders/${id}`);
@@ -30,25 +34,23 @@ const OrderDetailPage = () => {
     if (loading) return <Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container>;
     if (!order) return null;
 
-    // Hàm hiển thị Badge trạng thái
     const getStatusBadge = (status) => {
         switch(status) {
             case 'PENDING': return <Badge bg="warning" text="dark" className="px-3 py-2 fs-6">Chờ xử lý</Badge>;
-            case 'CONFIRMED': return <Badge bg="info" text="dark" className="px-3 py-2 fs-6">Đã xác nhận</Badge>; // Cho VNPAY
+            case 'CONFIRMED': return <Badge bg="info" text="dark" className="px-3 py-2 fs-6">Đã xác nhận</Badge>; 
             case 'PROCESSING': return <Badge bg="primary" className="px-3 py-2 fs-6">Đang chuẩn bị</Badge>;
             case 'SHIPPED': return <Badge bg="info" className="px-3 py-2 fs-6">Đang giao hàng</Badge>;
             case 'COMPLETED': return <Badge bg="success" className="px-3 py-2 fs-6">Hoàn thành</Badge>;
             case 'CANCELLED': return <Badge bg="danger" className="px-3 py-2 fs-6">Đã hủy</Badge>;
+            case 'PENDING_DEPOSIT': return <Badge bg="warning" text="dark" className="px-3 py-2 fs-6">Chờ thanh toán cọc</Badge>;
+            case 'DEPOSITED': return <Badge bg="info" text="dark" className="px-3 py-2 fs-6">Đã cọc</Badge>;
+            case 'READY_TO_SHIP': return <Badge bg="success" className="px-3 py-2 fs-6">Chờ thanh toán (Hàng đã về)</Badge>;
             default: return <Badge bg="secondary" className="px-3 py-2 fs-6">{status}</Badge>;
         }
     };
 
-    // Hàm lấy ảnh sản phẩm an toàn
     const getProductImage = (item) => {
-        // Ưu tiên lấy ảnh trực tiếp từ DTO (nếu Backend đã gửi)
         if (item.productImage) return item.productImage;
-        
-        // Hoặc tìm sâu vào object product (dự phòng)
         const product = item.product;
         if (product) {
             if (product.thumbnail) return product.thumbnail;
@@ -57,34 +59,25 @@ const OrderDetailPage = () => {
                 return thumb ? thumb.imageUrl : product.images[0].imageUrl;
             }
         }
-        
-        // Fallback mặc định nếu không có ảnh nào
         return "https://placehold.co/60x60?text=No+Image";
     };
 
-    // Hàm xử lý Hủy đơn hàng
     const handleCancelOrder = async () => {
         const confirmCancel = window.confirm("Bạn có chắc chắn muốn hủy đơn hàng này không?");
         if (!confirmCancel) return;
 
         try {
-            // Dùng biến `id` lấy từ useParams ở trên
             await api.put(`/orders/${id}/cancel`);
             alert("Đã hủy đơn hàng thành công!");
-            
-            // Gọi lại hàm fetch để cập nhật giao diện ngay lập tức
             fetchOrderDetail(); 
-            
         } catch (err) {
             console.error(err);
             alert(err.response?.data || "Có lỗi xảy ra khi hủy đơn hàng.");
         }
     };
 
-    // Tính toán tiền bạc
     const calculatedTotalAmount = order.items?.reduce((sum, item) => sum + (item.subTotal || (item.price * item.quantity) || 0), 0) || 0;
     const finalAmount = order.finalAmount || calculatedTotalAmount;
-    const shippingFee = order.shippingFee || (finalAmount - calculatedTotalAmount); 
 
     return (
         <Container className="py-5">
@@ -96,7 +89,6 @@ const OrderDetailPage = () => {
             </div>
 
             <Row className="g-4">
-                {/* CỘT TRÁI: THÔNG TIN CHUNG */}
                 <Col lg={4}>
                     <Card className="shadow-sm border-0 h-100">
                         <Card.Header className="fw-bold bg-light py-3 fs-5">📍 Thông tin nhận hàng</Card.Header>
@@ -111,8 +103,8 @@ const OrderDetailPage = () => {
                             <p className="mb-2"><strong className="text-muted">Ngày đặt:</strong> {order.createdAt ? new Date(order.createdAt).toLocaleString('vi-VN') : 'N/A'}</p>
                             <p className="mb-0"><strong className="text-muted">Thanh toán:</strong> {order.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : order.paymentMethod}</p>
                             
-                            {/* CHỈ HIỆN NÚT HỦY KHI ĐƠN HÀNG ĐANG CHỜ XỬ LÝ */}
-                            {order.status === 'PENDING' && (
+                            {/* Cho phép hủy nếu đang chờ xử lý hoặc chờ cọc */}
+                            {(order.status === 'PENDING' || order.status === 'PENDING_DEPOSIT') && (
                                 <div className="mt-4 pt-3 border-top">
                                     <Button 
                                         variant="outline-danger" 
@@ -128,7 +120,6 @@ const OrderDetailPage = () => {
                     </Card>
                 </Col>
 
-                {/* CỘT PHẢI: DANH SÁCH SẢN PHẨM */}
                 <Col lg={8}>
                     <Card className="shadow-sm border-0">
                         <Card.Header className="fw-bold bg-light py-3 fs-5">📦 Sản phẩm đã mua</Card.Header>
@@ -164,16 +155,56 @@ const OrderDetailPage = () => {
                             <tfoot className="bg-light">
                                 <tr>
                                     <td colSpan="3" className="text-end text-muted">Tạm tính:</td>
-                                    <td className="text-end fw-bold">{calculatedTotalAmount.toLocaleString()} đ</td>
+                                    <td className="text-end fw-bold">{formatMoney(order.finalAmount)}</td>
                                 </tr>
                                 <tr>
                                     <td colSpan="3" className="text-end text-muted">Phí vận chuyển:</td>
-                                    <td className="text-end fw-bold text-success">{shippingFee <= 0 ? "Miễn phí" : `${shippingFee.toLocaleString()} đ`}</td>
+                                    <td className="text-end fw-bold text-success">Miễn phí</td>
                                 </tr>
+                                {order.discountAmount > 0 && (
+                                    <tr>
+                                        <td colSpan="3" className="text-end fw-bold text-success">
+                                            <i className="bi bi-tags-fill me-2"></i> Giảm giá voucher ({order.couponCode}):
+                                        </td>
+                                        <td className="text-end fw-bold text-success">- {formatMoney(order.discountAmount)}</td>
+                                    </tr>
+                                )}
                                 <tr>
                                     <td colSpan="3" className="text-end fw-bold fs-5">TỔNG CỘNG:</td>
-                                    <td className="text-end fw-bold fs-4 text-danger">{finalAmount.toLocaleString()} đ</td>
+                                    <td className="text-end fw-bold fs-5 text-danger">{formatMoney(order.finalAmount)}</td>
                                 </tr>
+
+                                {/* LOGIC MỚI ĐÃ ĐƯỢC CHUẨN HÓA */}
+                                {order.paidAmount === order.finalAmount ? (
+                                    <tr>
+                                        <td colSpan="4" className="text-end text-success fw-bold bg-success bg-opacity-10 py-3">
+                                            <i className="bi bi-check-circle-fill me-2"></i> ĐÃ THANH TOÁN TOÀN BỘ
+                                        </td>
+                                    </tr>
+                                ) : order.paidAmount > 0 ? (
+                                    <>
+                                        <tr>
+                                            <td colSpan="3" className="text-end text-primary fst-italic border-bottom-0">Đã thanh toán (Tiền cọc):</td>
+                                            <td className="text-end fw-bold text-primary border-bottom-0">
+                                                - {formatMoney(order.paidAmount)}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colSpan="3" className="text-end fw-bold text-danger fs-5 bg-warning bg-opacity-10 py-3">
+                                                CÒN LẠI CẦN THU (COD):
+                                            </td>
+                                            <td className="text-end fw-bold fs-4 text-danger bg-warning bg-opacity-10 py-3">
+                                                {formatMoney(order.remainingAmount)}
+                                            </td>
+                                        </tr>
+                                    </>
+                                ) : (
+                                    <tr>
+                                        <td colSpan="4" className="text-end text-warning fw-bold bg-light py-3" style={{ color: '#d97706' }}>
+                                            <i className="bi bi-info-circle-fill me-2"></i> CHƯA THANH TOÁN (Thu tiền mặt khi giao hàng)
+                                        </td>
+                                    </tr>
+                                )}
                             </tfoot>
                         </Table>
                     </Card>

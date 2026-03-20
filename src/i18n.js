@@ -19,7 +19,8 @@ const resources = {
         categories: "Danh mục",
         series: "Series",
         manufacturers: "Hãng sản xuất",
-        addresses: "Sổ địa chỉ"
+        addresses: "Sổ địa chỉ",
+        preorderGuide: "Hướng dẫn Pre-order"
       },
       home: {
         hero1: {
@@ -124,7 +125,8 @@ const resources = {
         errLoad: "Không thể tải thông tin cá nhân!",
         successUpdate: "Cập nhật hồ sơ thành công!",
         errUpdate: "Lỗi cập nhật: ",
-        sysErr: "Lỗi hệ thống"
+        sysErr: "Lỗi hệ thống",
+        manageAddress: "Quản lý sổ địa chỉ"
       },
       
       product: {
@@ -208,7 +210,8 @@ const resources = {
         categories: "カテゴリ",
         series: "シリーズ",
         manufacturers: "メーカー",
-        addresses: "アドレス帳"
+        addresses: "アドレス帳",
+        preorderGuide: "事前注文ガイド"
       },
       home: {
         hero1: {
@@ -313,7 +316,8 @@ const resources = {
         errLoad: "個人情報を読み込めませんでした！",
         successUpdate: "プロフィールの更新に成功しました！",
         errUpdate: "更新エラー: ",
-        sysErr: "システムエラー"
+        sysErr: "システムエラー",
+        manageAddress: "アドレスを管理"
       },
       
       product: {

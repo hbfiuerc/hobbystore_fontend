@@ -82,7 +82,9 @@ const ProductDetailPage = () => {
             price: product.price_vnd || 0,
             thumbnail: product.thumbnail || "https://placehold.co/100x100?text=No+Image",
             quantity: parseInt(quantity),
-            sku: product.sku
+            sku: product.sku,
+            isPreorder: product.isPreorder || product.is_preorder || product.status === 'PRE_ORDER',
+            depositAmount: product.depositAmount || product.deposit_amount || (product.price_vnd * 0.5)
         };
 
         let cart = JSON.parse(localStorage.getItem('cart')) || [];
@@ -117,7 +119,9 @@ const ProductDetailPage = () => {
             price: product.price_vnd || 0,
             thumbnail: mainImage || product.thumbnail || "https://placehold.co/100x100?text=No+Image",
             quantity: parseInt(quantity),
-            sku: product.sku
+            sku: product.sku,
+            isPreorder: product.isPreorder || product.is_preorder || product.status === 'PRE_ORDER',
+            depositAmount: product.depositAmount || product.deposit_amount || (product.price_vnd * 0.5)
         };
 
         navigate('/checkout', { state: { isBuyNow: true, items: [buyNowItem] } });
@@ -264,38 +268,25 @@ const ProductDetailPage = () => {
                     </div>
 
                     {/* LỰA CHỌN MUA HÀNG / LIÊN HỆ  */}
-                    {product.status === 'PRE_ORDER' ? (
-                        
-                        <div className="mt-4 pt-3 border-top">
-                            <div className="d-flex gap-3">
-                                <a 
-                                    href="https://www.facebook.com/share/1RrLEGVjKs/" 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    className="btn btn-primary btn-lg flex-grow-1 fw-bold text-white d-flex align-items-center justify-content-center shadow-sm"
-                                    style={{ backgroundColor: '#1877F2', borderColor: '#1877F2' }} 
-                                >
-                                    <i className="bi bi-facebook me-2 fs-5"></i> 
-                                    {t('product.contactPreOrder', 'LIÊN HỆ ĐẶT TRƯỚC')}
-                                </a>
-                                
-                                {/* NÚT YÊU THÍCH CHO HÀNG PRE-ORDER */}
-                                <Button 
-                                    variant={isWishlisted ? "danger" : "outline-danger"} 
-                                    size="lg" 
-                                    className="px-3 shadow-sm"
-                                    onClick={handleToggleWishlist}
-                                    title="Thêm vào yêu thích"
-                                >
-                                    <i className={`bi ${isWishlisted ? 'bi-heart-fill' : 'bi-heart'} fs-5`}></i>
-                                </Button>
+                    {(product.isPreorder || product.is_preorder || product.status === 'PRE_ORDER') && (
+                        <div className="bg-warning bg-opacity-10 p-3 rounded mb-4 border border-warning">
+                            <h6 className="fw-bold text-warning-emphasis mb-2">
+                                <i className="bi bi-clock-history me-2"></i>Sản phẩm Đặt trước (Pre-order)
+                            </h6>
+                            <div className="text-muted small mb-1">
+                                Ngày hàng về dự kiến: <strong className="text-dark">
+                                    {(product.expectedReleaseDate || product.expected_release_date) 
+                                        ? new Date(product.expectedReleaseDate || product.expected_release_date).toLocaleDateString('vi-VN') 
+                                        : 'Đang cập nhật'}
+                                </strong>
                             </div>
-                            <small className="text-muted d-block mt-2 text-center">
-                                * {t('product.preOrderNote', 'Sản phẩm này là hàng đặt trước. Vui lòng nhắn tin để biết chi tiết giá cọc và ngày phát hành.')}
-                            </small>
+                            <div className="text-muted small">
+                                Số tiền cọc tối thiểu: <strong className="text-danger">
+                                    {((product.depositAmount || product.deposit_amount) || (product.price_vnd * 0.5)).toLocaleString()} đ
+                                </strong>
+                            </div>
                         </div>
-                    ) : (
-                        // HÀNG CÓ SẴN HOẶC HẾT HÀNG 
+                    )} 
                         <div className="mt-4 pt-3 border-top">
                             {/* CHỌN SỐ LƯỢNG */}
                             <div className="d-flex align-items-center mb-4">
@@ -371,7 +362,7 @@ const ProductDetailPage = () => {
                                 </Button>
                             </div>
                         </div>
-                    )}
+
 
                     {/* CHÍNH SÁCH BÁN HÀNG */}
                     <div className="mt-4 p-3 border rounded bg-light text-muted small">

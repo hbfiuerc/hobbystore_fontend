@@ -207,7 +207,7 @@ const AdminProductPage = () => {
                             <Button variant="outline-secondary" onClick={() => {
                                 setSearchTerm(''); setFilterCategory(''); setFilterManufacturer('');
                             }}>
-                                Xóa lọc
+                                Xóa
                             </Button>
                         </Col>
                     </Row>

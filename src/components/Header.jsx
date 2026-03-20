@@ -168,6 +168,14 @@ const Header = () => {
                                     </NavDropdown.Item>
                                 ))}
                             </NavDropdown>
+                            <Nav.Link 
+                                as={Link} 
+                                to="/huong-dan-pre-order" 
+                                className="px-3"
+                            >
+                                <i className="bi bi-journal-bookmark me-1"></i>
+                                {t('header.preorderGuide', 'Hướng dẫn Pre-order')}
+                            </Nav.Link>
                         </Nav>
                     </Navbar.Collapse>
                 </Container>
