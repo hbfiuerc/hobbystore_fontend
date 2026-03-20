@@ -114,6 +114,7 @@ const Header = () => {
                         <NavDropdown title={<span className="text-warning fw-bold">{user.username}</span>} id="user-dropdown" align="end">
                             <NavDropdown.Item as={Link} to="/profile">{t('header.profile', 'Hồ sơ cá nhân')}</NavDropdown.Item>
                             <NavDropdown.Item as={Link} to="/my-orders">{t('header.history', 'Lịch sử đơn hàng')}</NavDropdown.Item>
+                            <NavDropdown.Item as={Link} to="/my-addresses">{t('header.addresses', 'Sổ địa chỉ')} 📍</NavDropdown.Item>
                             <NavDropdown.Divider />
                             {user.roles?.includes('ROLE_ADMIN') && (
                                 <>

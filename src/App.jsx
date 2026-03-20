@@ -24,6 +24,7 @@ import AdminSeriesPage from './pages/admin/AdminSeriesPage';
 import PaymentResultPage from './pages/PaymentResultPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import WishlistPage from './pages/WishlistPage';
+import AddressPage from './pages/AddressPage';
 
 function App() {
   return (
@@ -55,6 +56,7 @@ function App() {
             <Route path="/payment-result" element={<PaymentResultPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
+            <Route path="/my-addresses" element={<AddressPage />} />
 
             
           </Routes>

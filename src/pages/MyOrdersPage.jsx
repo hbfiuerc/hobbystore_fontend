@@ -87,9 +87,17 @@ const MyOrdersPage = () => {
                                 <tr key={order.id}>
                                     <td className="fw-bold text-primary">#{order.id}</td>
                                     <td>{order.createdAt ? new Date(order.createdAt).toLocaleDateString('vi-VN') : 'N/A'}</td>
-                                    <td>
-                                        <span className="fw-bold">{firstProduct}</span>
-                                        {totalItems > 1 && <span className="text-muted fst-italic"> (+{totalItems - 1} {t('orders.others', 'món khác')})</span>}
+                                    <td style={{ maxWidth: '300px' }}>
+                                        <div className="d-flex align-items-center">
+                                            <span className="fw-bold text-truncate d-inline-block" style={{ maxWidth: totalItems > 1 ? '70%' : '100%' }} title={firstProduct}>
+                                                {firstProduct}
+                                            </span>
+                                            {totalItems > 1 && (
+                                                <span className="text-muted fst-italic ms-1 flex-shrink-0">
+                                                    (+{totalItems - 1} {t('orders.others', 'món khác')})
+                                                </span>
+                                            )}
+                                        </div>
                                     </td>
                                     <td className="fw-bold text-danger">{(order.finalAmount || 0).toLocaleString()} đ</td>
                                     <td className="text-center">{getStatusBadge(order.status)}</td>

@@ -18,7 +18,8 @@ const resources = {
         logout: "Đăng xuất",
         categories: "Danh mục",
         series: "Series",
-        manufacturers: "Hãng sản xuất"
+        manufacturers: "Hãng sản xuất",
+        addresses: "Sổ địa chỉ"
       },
       home: {
         hero1: {
@@ -81,6 +82,7 @@ const resources = {
       checkout: {
         title: "Thanh Toán Đơn Hàng",
         shippingInfo: "Thông tin giao hàng",
+        changeAddress: "Thay đổi",
         fullName: "Họ và tên người nhận",
         fullNamePlaceholder: "Nhập họ và tên",
         phone: "Số điện thoại",
@@ -162,7 +164,32 @@ const resources = {
         title: "Danh sách yêu thích của tôi", 
         empty: "Bạn chưa yêu thích sản phẩm nào.", 
         goShopping: "Khám phá ngay",
-        deleteBtn: "Xóa" }
+        deleteBtn: "Xóa" 
+      },
+      address: {
+      title: "Địa chỉ của tôi",
+      addNew: "Thêm địa chỉ mới",
+      empty: "Bạn chưa có địa chỉ giao hàng nào.",
+      defaultBadge: "Mặc định",
+      deleteBtn: "Xóa",
+      setAsDefaultBtn: "Thiết lập mặc định",
+      modalTitle: "Địa chỉ mới",
+      nameLabel: "Họ và tên",
+      phoneLabel: "Số điện thoại",
+      cityLabel: "Tỉnh/Thành phố",
+      districtLabel: "Quận/Huyện",
+      detailLabel: "Địa chỉ cụ thể",
+      cancelBtn: "Hủy",
+      saveBtn: "Hoàn thành",
+      addSuccess: "Đã thêm địa chỉ mới thành công!",
+      addFailed: "Thêm địa chỉ thất bại. Vui lòng thử lại.",
+      setDefaultSuccess: "Đã thay đổi địa chỉ mặc định.",
+      setDefaultFailed: "Lỗi khi thiết lập địa chỉ mặc định.",
+      confirmDelete: "Bạn có chắc chắn muốn xóa địa chỉ này không?",
+      deleteSuccess: "Đã xóa địa chỉ thành công.",
+      deleteFailed: "Xóa địa chỉ thất bại.",
+      errLoad: "Không thể tải danh sách địa chỉ."
+  }
     }
   },
   ja: {
@@ -180,7 +207,8 @@ const resources = {
         logout: "ログアウト",
         categories: "カテゴリ",
         series: "シリーズ",
-        manufacturers: "メーカー"
+        manufacturers: "メーカー",
+        addresses: "アドレス帳"
       },
       home: {
         hero1: {
@@ -243,6 +271,7 @@ const resources = {
       checkout: {
         title: "注文の支払い",
         shippingInfo: "配送情報",
+        changeAddress: "変更",
         fullName: "受取人の氏名",
         fullNamePlaceholder: "氏名を入力してください",
         phone: "電話番号",
@@ -323,7 +352,32 @@ const resources = {
         title: "マイウィッシュリスト", 
         empty: "お気に入りの商品はまだありません。", 
         goShopping: "買い物を始める", 
-        deleteBtn: "削除" }
+        deleteBtn: "削除" 
+      },
+      address: {
+      title: "マイアドレス",
+      addNew: "新しい住所を追加",
+      empty: "配送先住所がまだありません。",
+      defaultBadge: "既定",
+      deleteBtn: "削除",
+      setAsDefaultBtn: "既定に設定",
+      modalTitle: "新しい住所",
+      nameLabel: "氏名",
+      phoneLabel: "電話番号",
+      cityLabel: "都道府県",
+      districtLabel: "市区町村",
+      detailLabel: "詳しい住所",
+      cancelBtn: "キャンセル",
+      saveBtn: "完了",
+      addSuccess: "新しい住所を追加しました！",
+      addFailed: "住所の追加に失敗しました。もう一度お試しください。",
+      setDefaultSuccess: "既定の住所を変更しました。",
+      setDefaultFailed: "既定の設定に失敗しました。",
+      confirmDelete: "この住所を削除してもよろしいですか？",
+      deleteSuccess: "住所を削除しました。",
+      deleteFailed: "住所の削除に失敗しました。",
+      errLoad: "住所リストを読み込めませんでした。"
+  }
     }
   }
 };

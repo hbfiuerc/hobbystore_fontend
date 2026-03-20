@@ -1,5 +1,6 @@
 import { useEffect, useState, useContext } from 'react';
-import { Container, Row, Col, Card, Form, Button, Alert, Spinner } from 'react-bootstrap';
+import { Container, Row, Col, Card, Form, Button, Alert, Spinner, Badge } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { AuthContext } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next'; 
@@ -10,38 +11,34 @@ const ProfilePage = () => {
     const [profile, setProfile] = useState({
         fullName: '',
         phone: '',
-        email: '',
-        address: ''
+        email: ''
     });
     
+    
+    const [defaultAddress, setDefaultAddress] = useState(null);
     const [loading, setLoading] = useState(true);
     const [msg, setMsg] = useState({ type: '', content: '' }); 
 
-    // --- STATE CHO ĐỊA CHỈ HÀNH CHÍNH VIỆT NAM ---
-    const [provinces, setProvinces] = useState([]);
-    const [districts, setDistricts] = useState([]);
-    const [wards, setWards] = useState([]);
-
-    const [addrForm, setAddrForm] = useState({
-        provinceCode: '', provinceName: '',
-        districtCode: '', districtName: '',
-        wardCode: '', wardName: '',
-        street: ''
-    });
-
     useEffect(() => {
-        fetchProfile();
-        // Load danh sách Tỉnh/Thành phố từ Open API
-        fetch('https://provinces.open-api.vn/api/p/')
-            .then(res => res.json())
-            .then(data => setProvinces(data))
-            .catch(err => console.error("Lỗi API Tỉnh Thành:", err));
+        fetchData();
     }, []);
 
-    const fetchProfile = async () => {
+    const fetchData = async () => {
         try {
-            const response = await api.get('/users/profile');
-            setProfile(response.data);
+            setLoading(true);
+            
+            const profileRes = await api.get('/users/profile');
+            setProfile(profileRes.data);
+
+            
+            const addressRes = await api.get('/addresses');
+            const addresses = addressRes.data;
+            if (addresses && addresses.length > 0) {
+                
+                const defAddr = addresses.find(a => a.isDefault) || addresses[0];
+                setDefaultAddress(defAddr);
+            }
+
         } catch (error) {
             console.error(error);
             setMsg({ type: 'danger', content: t('profile.errLoad', 'Không thể tải thông tin cá nhân!') });
@@ -50,61 +47,16 @@ const ProfilePage = () => {
         }
     };
 
-    // --- HÀM XỬ LÝ KHI CHỌN TỈNH THÀNH ---
-    const handleProvinceChange = (e) => {
-        const code = e.target.value;
-        const name = e.target.options[e.target.selectedIndex].text;
-        setAddrForm(prev => ({ ...prev, provinceCode: code, provinceName: name, districtCode: '', districtName: '', wardCode: '', wardName: '' }));
-        setDistricts([]); 
-        setWards([]);
-
-        if (code) {
-            fetch(`https://provinces.open-api.vn/api/p/${code}?depth=2`)
-                .then(res => res.json())
-                .then(data => setDistricts(data.districts));
-        }
-    };
-
-    const handleDistrictChange = (e) => {
-        const code = e.target.value;
-        const name = e.target.options[e.target.selectedIndex].text;
-        setAddrForm(prev => ({ ...prev, districtCode: code, districtName: name, wardCode: '', wardName: '' }));
-        setWards([]);
-
-        if (code) {
-            fetch(`https://provinces.open-api.vn/api/d/${code}?depth=2`)
-                .then(res => res.json())
-                .then(data => setWards(data.wards));
-        }
-    };
-
-    const handleWardChange = (e) => {
-        const code = e.target.value;
-        const name = e.target.options[e.target.selectedIndex].text;
-        setAddrForm(prev => ({ ...prev, wardCode: code, wardName: name }));
-    };
-
     // --- XỬ LÝ LƯU THÔNG TIN ---
     const handleUpdate = async (e) => {
         e.preventDefault();
         setMsg({ type: '', content: '' });
 
-        // Tự động nối chuỗi địa chỉ
-        let finalAddress = profile.address;
-        if (addrForm.provinceName && addrForm.districtName && addrForm.wardName && addrForm.street) {
-            finalAddress = `${addrForm.street}, ${addrForm.wardName}, ${addrForm.districtName}, ${addrForm.provinceName}`;
-        }
-
-        const payload = {
-            ...profile,
-            address: finalAddress
-        };
+        const payload = { ...profile };
 
         try {
             await api.put('/users/profile', payload);
             setMsg({ type: 'success', content: t('profile.successUpdate', 'Cập nhật hồ sơ thành công!') });
-            setProfile(payload); 
-            setAddrForm({ provinceCode: '', provinceName: '', districtCode: '', districtName: '', wardCode: '', wardName: '', street: '' });
         } catch (error) {
             console.error(error);
             setMsg({ type: 'danger', content: t('profile.errUpdate', 'Lỗi cập nhật: ') + (error.response?.data || t('profile.sysErr', 'Lỗi hệ thống')) });
@@ -141,7 +93,6 @@ const ProfilePage = () => {
                                     </Form.Text>
                                 </Form.Group>
                                 
-
                                 <Row>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
@@ -167,51 +118,33 @@ const ProfilePage = () => {
                                     </Col>
                                 </Row>
 
-                                {/* PHẦN HIỂN THỊ & CẬP NHẬT ĐỊA CHỈ */}
+                                
                                 <div className="mt-4 p-4 border rounded bg-light">
-                                    <h5 className="fw-bold mb-3 text-primary">📍 {t('profile.addressTitle', 'Địa chỉ nhận hàng')}</h5>
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <h5 className="fw-bold text-primary mb-0">📍 {t('profile.addressTitle', 'Địa chỉ giao hàng mặc định')}</h5>
+                                        <Link to="/my-addresses" className="btn btn-sm btn-outline-primary fw-bold">
+                                            <i className="bi bi-gear-fill me-1"></i> {t('profile.manageAddress', 'Quản lý sổ địa chỉ')}
+                                        </Link>
+                                    </div>
                                     
-                                    <Alert variant="info" className="mb-4 py-2">
-                                        <strong>{t('profile.savedAddress', 'Đang lưu:')}</strong> {profile.address || <span className="text-muted fst-italic">{t('profile.noInfo', 'Chưa có thông tin')}</span>}
-                                    </Alert>
-
-                                    <p className="fw-bold mb-2">{t('profile.updateAddress', 'Cập nhật địa chỉ mới (Chọn từ danh sách):')}</p>
-                                    <Row className="g-2 mb-3">
-                                        <Col md={4}>
-                                            <Form.Select value={addrForm.provinceCode} onChange={handleProvinceChange}>
-                                                <option value="">{t('profile.selectProvince', '-- Chọn Tỉnh/Thành --')}</option>
-                                                {provinces.map(p => (
-                                                    <option key={p.code} value={p.code}>{p.name}</option>
-                                                ))}
-                                            </Form.Select>
-                                        </Col>
-                                        <Col md={4}>
-                                            <Form.Select value={addrForm.districtCode} onChange={handleDistrictChange} disabled={!addrForm.provinceCode}>
-                                                <option value="">{t('profile.selectDistrict', '-- Chọn Quận/Huyện --')}</option>
-                                                {districts.map(d => (
-                                                    <option key={d.code} value={d.code}>{d.name}</option>
-                                                ))}
-                                            </Form.Select>
-                                        </Col>
-                                        <Col md={4}>
-                                            <Form.Select value={addrForm.wardCode} onChange={handleWardChange} disabled={!addrForm.districtCode}>
-                                                <option value="">{t('profile.selectWard', '-- Chọn Phường/Xã --')}</option>
-                                                {wards.map(w => (
-                                                    <option key={w.code} value={w.code}>{w.name}</option>
-                                                ))}
-                                            </Form.Select>
-                                        </Col>
-                                    </Row>
-                                    
-                                    <Form.Group>
-                                        <Form.Control 
-                                            type="text" 
-                                            placeholder={t('profile.streetPlaceholder', 'Nhập Số nhà, Tên đường/Ngõ/Xóm...')}
-                                            value={addrForm.street}
-                                            onChange={(e) => setAddrForm(prev => ({...prev, street: e.target.value}))}
-                                            disabled={!addrForm.wardCode}
-                                        />
-                                    </Form.Group>
+                                    {defaultAddress ? (
+                                        <div className="bg-white p-3 rounded border shadow-sm">
+                                            <div className="fw-bold fs-6 mb-1">
+                                                {defaultAddress.recipientName} <span className="text-muted fw-normal mx-2">|</span> {defaultAddress.phoneNumber}
+                                            </div>
+                                            <div className="text-muted mb-1">{defaultAddress.addressLine}</div>
+                                            <div className="text-muted">{defaultAddress.ward}, {defaultAddress.district}, {defaultAddress.city}</div>
+                                            {defaultAddress.isDefault && (
+                                                <Badge bg="danger" className="mt-2 text-uppercase" style={{ letterSpacing: '0.5px' }}>Mặc định</Badge>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <Alert variant="warning" className="mb-0 text-center">
+                                            <i className="bi bi-exclamation-circle-fill me-2"></i>
+                                            {t('profile.noAddress', 'Bạn chưa có địa chỉ giao hàng nào.')} 
+                                            <Link to="/my-addresses" className="ms-2 fw-bold text-primary">Thêm ngay</Link>
+                                        </Alert>
+                                    )}
                                 </div>
 
                                 <div className="d-flex justify-content-end mt-4">

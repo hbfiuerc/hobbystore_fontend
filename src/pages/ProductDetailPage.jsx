@@ -5,6 +5,7 @@ import api from '../services/api';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../context/AuthContext';
+import ProductReviews from '../components/ProductReviews';
 
 const ProductDetailPage = () => {
     
@@ -197,6 +198,7 @@ const ProductDetailPage = () => {
                             </div>
                         )}
                     </div>
+                    <ProductReviews productId={product.id} />
                 </Col>
 
 
