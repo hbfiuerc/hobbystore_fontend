@@ -13,14 +13,11 @@ const Header = () => {
 
     const [keyword, setKeyword] = useState('');
     const [cartCount, setCartCount] = useState(0);
+    const [catalog, setCatalog] = useState({ categories: [], manufacturers: [], series: [] });
 
-    const [catalog, setCatalog] = useState({
-        categories: [],
-        manufacturers: [],
-        series: []
-    });
 
     useEffect(() => {
+        
         const fetchMenuData = async () => {
             try {
                 const response = await api.get('/catalog/menu');
@@ -31,19 +28,34 @@ const Header = () => {
         };
         fetchMenuData();
 
-        const updateCartCount = () => {
-            const cart = JSON.parse(localStorage.getItem('cart')) || [];
-            const total = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
-            setCartCount(total);
+        
+        const fetchCartCount = async () => {
+            if (!user) {
+                setCartCount(0);
+                return;
+            }
+            try {
+                const response = await api.get('/cart');
+                // Tính tổng quantity của tất cả các dòng trong giỏ
+                const total = response.data.reduce((sum, item) => sum + (item.quantity || 1), 0);
+                setCartCount(total);
+            } catch (error) {
+                console.error("Lỗi đếm số lượng giỏ hàng:", error);
+                setCartCount(0);
+            }
         };
 
-        updateCartCount();
-        window.addEventListener('storage', updateCartCount);
+        
+        fetchCartCount();
 
+        
+        window.addEventListener('cartUpdated', fetchCartCount);
+
+        
         return () => {
-            window.removeEventListener('storage', updateCartCount);
+            window.removeEventListener('cartUpdated', fetchCartCount);
         };
-    }, []);
+    }, [user]);
 
     if (location.pathname.startsWith('/admin')) {
         return null;

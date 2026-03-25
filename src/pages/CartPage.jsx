@@ -1,26 +1,63 @@
 import { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Table, Button } from 'react-bootstrap';
+import { Container, Row, Col, Card, Table, Button, Spinner } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next'; 
+import api from '../services/api'; // <--- PHẢI CÓ DÒNG NÀY THAY CHO AXIOS
+import { toast } from 'react-toastify';
 
 const CartPage = () => {
     const { t } = useTranslation(); 
     const navigate = useNavigate();
+    
     const [cartItems, setCartItems] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const cart = JSON.parse(localStorage.getItem('cart')) || [];
-        setCartItems(cart);
-    }, []);
-
-    const removeFromCart = (indexToRemove) => {
-        const newCart = cartItems.filter((_, index) => index !== indexToRemove);
-        setCartItems(newCart);
-        localStorage.setItem('cart', JSON.stringify(newCart));
-        window.dispatchEvent(new Event('storage')); 
+    
+    const fetchCart = async () => {
+        try {
+            
+            const response = await api.get('/cart'); 
+            
+            
+            console.log("DATA GIỎ HÀNG TỪ BE:", response.data);
+            
+            setCartItems(response.data || []);
+        } catch (error) {
+            console.error("Lỗi tải giỏ hàng:", error);
+            
+            if(error.response && (error.response.status === 401 || error.response.status === 403)){
+                 navigate('/login');
+            }
+        } finally {
+            setLoading(false);
+        }
     };
 
-    const totalAmount = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    useEffect(() => {
+        fetchCart();
+    }, []);
+
+    
+    const removeFromCart = async (cartItemId) => {
+        try {
+            await api.delete(`/cart/remove/${cartItemId}`);
+            setCartItems(cartItems.filter(item => item.id !== cartItemId));
+            toast.success("Đã xóa khỏi giỏ hàng");
+            
+            
+            window.dispatchEvent(new Event('cartUpdated')); 
+        } catch (error) {
+            console.error("Lỗi xóa sản phẩm:", error);
+            toast.error("Không thể xóa sản phẩm lúc này!");
+        }
+    };
+
+    
+    const totalAmount = cartItems.reduce((sum, item) => sum + (item.product.priceVnd * item.quantity), 0);
+
+    if (loading) {
+        return <Container className="py-5 text-center"><Spinner animation="border" /></Container>;
+    }
 
     if (cartItems.length === 0) {
         return (
@@ -52,26 +89,30 @@ const CartPage = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {cartItems.map((item, index) => (
-                                    <tr key={index}>
+                                {cartItems.map((item) => (
+                                    <tr key={item.id}>
                                         <td>
                                             <div className="d-flex align-items-center">
+                                                
                                                 <img 
-                                                    src={item.thumbnail || "https://placehold.co/60"} 
-                                                    alt={item.name} 
+                                                    src={item.product.images?.[0]?.imageUrl || "https://placehold.co/60"} 
+                                                    alt={item.product.name} 
                                                     style={{ width: '60px', height: '60px', objectFit: 'contain' }} 
                                                     className="me-3 rounded border bg-white" 
                                                 />
-                                                <span className="fw-bold text-truncate" style={{ maxWidth: '200px' }}>{item.name}</span>
+                                                <span className="fw-bold text-truncate" style={{ maxWidth: '200px' }}>
+                                                    {item.product.name}
+                                                </span>
                                             </div>
                                         </td>
-                                        <td className="text-nowrap">{(item.price || 0).toLocaleString()} đ</td>
+                                        <td className="text-nowrap">{item.product.priceVnd.toLocaleString()} đ</td>
                                         <td className="text-center fw-bold">{item.quantity}</td>
                                         <td className="text-end fw-bold text-danger text-nowrap">
-                                            {((item.price || 0) * item.quantity).toLocaleString()} đ
+                                            {(item.product.priceVnd * item.quantity).toLocaleString()} đ
                                         </td>
                                         <td className="text-end">
-                                            <Button variant="outline-danger" size="sm" onClick={() => removeFromCart(index)}>
+                                            
+                                            <Button variant="outline-danger" size="sm" onClick={() => removeFromCart(item.id)}>
                                                 {t('cart.delete', 'Xóa')}
                                             </Button>
                                         </td>
@@ -82,7 +123,6 @@ const CartPage = () => {
                     </Card>
                 </Col>
 
-                
                 <Col lg={4}>
                     <Card className="shadow-sm border-0 position-sticky" style={{ top: '20px' }}>
                         <Card.Body className="p-4">
@@ -91,11 +131,6 @@ const CartPage = () => {
                             <div className="d-flex justify-content-between mb-3">
                                 <span className="text-muted">{t('cart.tempPrice', 'Tạm tính:')}</span>
                                 <span className="fw-bold">{totalAmount.toLocaleString()} đ</span>
-                            </div>
-                            
-                            <div className="d-flex justify-content-between mb-4 border-bottom pb-3">
-                                <span className="text-muted">{t('cart.shipping', 'Phí vận chuyển:')}</span>
-                                <span className="text-success fw-bold">{t('cart.free', 'Miễn phí')}</span>
                             </div>
                             
                             <div className="d-flex justify-content-between mb-4 align-items-center">

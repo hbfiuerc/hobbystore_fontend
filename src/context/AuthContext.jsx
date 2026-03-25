@@ -5,34 +5,41 @@ export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
 
     
     useEffect(() => {
         const token = localStorage.getItem('token');
         const username = localStorage.getItem('username');
+        const rolesString = localStorage.getItem('roles');
         if (token && username) {
-            setUser({ username, token });
-        }
+            let roles = [];
+            try {
+                roles = rolesString ? JSON.parse(rolesString) : [];
+            } catch (e) {
+                console.error("Lỗi parse roles:", e);
+            }
+            setUser({ username, token, roles });
+        }setLoading(false);
     }, []);
 
-    // Hàm Đăng nhập (Lưu token)
-    const login = (token, username) => {
+    const login = (token, username, roles = []) => {
         localStorage.setItem('token', token);
         localStorage.setItem('username', username);
-        setUser({ token, username });
+        localStorage.setItem('roles', JSON.stringify(roles));
+        setUser({ token, username, roles });
     };
 
-    // Hàm Đăng xuất (Xóa token)
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('username');
+        localStorage.removeItem('roles'); 
         setUser(null);
-       
         window.location.href = "/login";
     };
 
     return (
-        <AuthContext.Provider value={{ user, login, logout }}>
+        <AuthContext.Provider value={{ user, login, logout, loading }}>
             {children}
         </AuthContext.Provider>
     );

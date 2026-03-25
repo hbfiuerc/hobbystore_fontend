@@ -13,7 +13,7 @@ const AddressPage = () => {
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     
-    // State cho Form thêm địa chỉ
+    
     const [formData, setFormData] = useState({
         recipientName: '',
         phoneNumber: '',
@@ -96,7 +96,7 @@ const AddressPage = () => {
         try {
             await api.put(`/addresses/${id}/set-default`);
             toast.success(t('address.setDefaultSuccess', "Đã thay đổi địa chỉ mặc định."));
-            fetchAddresses(); // Load lại danh sách để cập nhật Badge
+            fetchAddresses(); 
         } catch (error) {
             toast.error(t('address.setDefaultFailed', "Lỗi khi thiết lập mặc định."));
         }
@@ -154,7 +154,7 @@ const AddressPage = () => {
                                     </Col>
                                     <Col md={4} className="d-flex flex-column justify-content-between align-items-end border-start">
                                         <div className="d-flex gap-2">
-                                            {/* Nút Xóa (Ẩn đi nếu là địa chỉ mặc định để tránh lỗi logic) */}
+                                           
                                             {!addr.isDefault && (
                                                 <Button variant="link" className="text-danger p-0 text-decoration-none" onClick={() => handleDelete(addr.id)}>
                                                     {t('address.deleteBtn', 'Xóa')}
@@ -178,7 +178,7 @@ const AddressPage = () => {
                 </div>
             )}
 
-            {/* Modal Thêm Địa Chỉ Mới */}
+            
             <Modal show={showModal} onHide={() => setShowModal(false)} centered backdrop="static">
                 <Modal.Header closeButton>
                     <Modal.Title className="fw-bold">{t('address.modalTitle', 'Địa chỉ mới')}</Modal.Title>

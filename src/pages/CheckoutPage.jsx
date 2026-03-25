@@ -13,33 +13,115 @@ const CheckoutPage = () => {
     const { user } = useContext(AuthContext);
 
     const [couponCodeInput, setCouponCodeInput] = useState('');
-    const [appliedCoupon, setAppliedCoupon] = useState(null); // Lưu thông tin mã đã áp dụng: { code, discountAmount }
+    const [appliedCoupon, setAppliedCoupon] = useState(null); 
     const [couponError, setCouponError] = useState('');
     const [applyingCoupon, setApplyingCoupon] = useState(false);
 
     const [cartItems, setCartItems] = useState([]); 
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true); 
     const [error, setError] = useState(null);
-    const [userId, setUserId] = useState(null);
 
-    // STATE CHO SỔ ĐỊA CHỈ
     const [addresses, setAddresses] = useState([]);
     const [selectedAddress, setSelectedAddress] = useState(null);
     const [showAddressModal, setShowAddressModal] = useState(false);
 
-    // ÁP DỤNG MÃ GIẢM GIÁ
+    useEffect(() => {
+        if (!user) {
+            toast.warning(t('checkout.errLogin', "Vui lòng đăng nhập để tiến hành đặt hàng!"));
+            navigate('/login');
+            return;
+        }
+
+        const fetchCheckoutData = async () => {
+            try {
+                // 1. Lấy sổ địa chỉ
+                const addrRes = await api.get('/addresses');
+                setAddresses(addrRes.data);
+                if (addrRes.data.length > 0) setSelectedAddress(addrRes.data[0]);
+
+                // 2. Lấy Giỏ hàng 
+                if (location.state && location.state.isBuyNow) {
+                    setCartItems(location.state.items); 
+                } else {
+                    
+                    const cartRes = await api.get('/cart');
+                    const itemsFromDb = cartRes.data;
+                    
+                    if (!itemsFromDb || itemsFromDb.length === 0) {
+                        toast.info("Giỏ hàng của bạn đang trống!");
+                        navigate('/cart'); 
+                        return;
+                    }
+                    
+                    
+                    const formattedCart = itemsFromDb.map(item => ({
+                        productId: item.product.id,
+                        name: item.product.name,
+                        price: item.product.priceVnd, 
+                        thumbnail: item.product.images?.[0]?.imageUrl || "https://placehold.co/60",
+                        quantity: item.quantity,
+                        sku: item.product.sku,
+                        isPreorder: item.product.isPreorder || item.product.status === 'PRE_ORDER',
+                        depositAmount: item.product.depositAmount || (item.product.priceVnd * 0.5)
+                    }));
+                    setCartItems(formattedCart);
+                }
+            } catch (err) {
+                console.error("Lỗi lấy dữ liệu checkout:", err);
+                toast.error("Không thể tải dữ liệu giỏ hàng lúc này!");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchCheckoutData();
+    }, [user, navigate, t, location]);
+
+    // Các tính toán tiền 
+    const hasPreorder = cartItems.some(item => item.isPreorder);
+    const [paymentOption, setPaymentOption] = useState('FULL');
+
+    const totalAmount = cartItems.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
+    const totalDeposit = cartItems.reduce((sum, item) => {
+        if (item.isPreorder) {
+            const deposit = item.depositAmount || (item.price * 0.5); 
+            return sum + (deposit * (item.quantity || 1));
+        }
+        return sum + ((item.price || 0) * (item.quantity || 1));
+    }, 0);
+
+    const baseAmountToPay = (hasPreorder && paymentOption === 'DEPOSIT') ? totalDeposit : totalAmount;
+    const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+    const finalAmountToPay = Math.max(0, baseAmountToPay - discountAmount);
+
+    const [formData, setFormData] = useState({ paymentMethod: 'COD' });
+
+    useEffect(() => {
+        if (hasPreorder) {
+            setFormData(prev => ({ ...prev, paymentMethod: 'VNPAY' }));
+            setPaymentOption('DEPOSIT'); 
+        }
+    }, [hasPreorder]);
+
+    const formatMoney = (amount) => {
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
+    };
+
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+        setFormData({ ...formData, [name]: value });
+    };
+
     const handleApplyCoupon = async () => {
         if (!couponCodeInput.trim()) return;
         setApplyingCoupon(true);
         setCouponError('');
-
         try {
-            // Gọi API kiểm tra mã 
             const res = await api.post('/coupons/validate', {
                 code: couponCodeInput,
                 orderValue: totalAmount 
             });
-            setAppliedCoupon(res.data); // Backend trả về { code, discountAmount }
+            setAppliedCoupon(res.data);
             setCouponCodeInput('');
             toast.success('🎉 Áp dụng mã giảm giá thành công!');
         } catch (err) {
@@ -55,128 +137,31 @@ const CheckoutPage = () => {
         setCouponError('');
         toast.info('Đã gỡ mã giảm giá.');
     };
-    const hasPreorder = cartItems.some(item => item.isPreorder);
-    const [paymentOption, setPaymentOption] = useState('FULL');
 
-    const totalAmount = cartItems.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
-
-    const totalDeposit = cartItems.reduce((sum, item) => {
-        if (item.isPreorder) {
-            const deposit = item.depositAmount || (item.price * 0.5); 
-            return sum + (deposit * (item.quantity || 1));
-        }
-        return sum + ((item.price || 0) * (item.quantity || 1));
-    }, 0);
-
-
-    const baseAmountToPay = (hasPreorder && paymentOption === 'DEPOSIT') ? totalDeposit : totalAmount;
-    const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
     
-    // Đảm bảo tiền thanh toán không bị âm
-    const finalAmountToPay = Math.max(0, baseAmountToPay - discountAmount);
-
-    // Chỉ còn giữ lại PaymentMethod trong Form
-    const [formData, setFormData] = useState({
-        paymentMethod: 'COD' 
-    });
-
-    // TẢI DANH SÁCH ĐỊA CHỈ
-    useEffect(() => {
-        const loadAddresses = async () => {
-            try {
-                const res = await api.get('/addresses');
-                setAddresses(res.data);
-                // Mặc định chọn địa chỉ đầu tiên (Vì backend đã xếp isDefault lên đầu)
-                if (res.data.length > 0) {
-                    setSelectedAddress(res.data[0]); 
-                }
-            } catch (error) {
-                console.error("Lỗi tải địa chỉ:", error);
-            }
-        };
-        if (user) loadAddresses();
-    }, [user]);
-
-    // XỬ LÝ AUTH VÀ GIỎ HÀNG
-    useEffect(() => {
-        if (!user) {
-            alert(t('checkout.errLogin', "Vui lòng đăng nhập để tiến hành đặt hàng!"));
-            navigate('/login');
-            return;
-        }
-
-        const fetchUserProfile = async () => {
-            try {
-                const res = await api.get('/users/profile');
-                if (res.data.id) {
-                    setUserId(res.data.id);
-                }
-            } catch (err) {
-                console.error("Không thể lấy thông tin profile:", err);
-            }
-        };
-        fetchUserProfile();
-
-        if (location.state && location.state.isBuyNow) {
-            setCartItems(location.state.items); 
-        } else {
-            const savedCart = JSON.parse(localStorage.getItem('cart')) || [];
-            if (savedCart.length === 0) {
-                navigate('/cart'); 
-                return;
-            }
-            setCartItems(savedCart); 
-        }   
-    }, [user, navigate, t, location]); 
-
-    const amountToPay = (hasPreorder && paymentOption === 'DEPOSIT') ? totalDeposit : totalAmount;
-
-    useEffect(() => {
-        if (hasPreorder) {
-            setFormData(prev => ({ ...prev, paymentMethod: 'VNPAY' }));
-            setPaymentOption('DEPOSIT'); // Mặc định chọn Cọc 
-        }
-    }, [hasPreorder]);
-
-    const formatMoney = (amount) => {
-        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
-    };
-
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData({ ...formData, [name]: value });
-    };
-
-    // XỬ LÝ ĐẶT HÀNG
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(null);
 
-        // Bắt lỗi nếu chưa có địa chỉ
         if (!selectedAddress) {
             setError(t('checkout.errNoAddress', "Vui lòng chọn hoặc thêm địa chỉ giao hàng trước khi đặt."));
             return;
         }
 
+        
         const payload = {
-            userId: userId,
             recipientName: selectedAddress.recipientName,
             phone: selectedAddress.phoneNumber, 
             address: `${selectedAddress.addressLine}, ${selectedAddress.ward}, ${selectedAddress.district}, ${selectedAddress.city}`,
             paymentMethod: formData.paymentMethod,
-            
-            // GỬI LÊN LỰA CHỌN THANH TOÁN
             isPreorder: hasPreorder,
-            paymentOption: paymentOption, // 'DEPOSIT' hoặc 'FULL'
-
+            paymentOption: paymentOption, 
             couponCode: appliedCoupon ? appliedCoupon.code : null,
             discountAmount: appliedCoupon ? appliedCoupon.discountAmount : 0,
-            amountPaid: finalAmountToPay,      // Truyền số tiền thực tế khách đã trả qua VNPay
-
-            items: cartItems.map(item => ({
-                productId: item.productId,
-                quantity: item.quantity
-            }))
+            items: location.state?.isBuyNow ? location.state.items.map(i => ({
+            productId: i.productId,
+            quantity: i.quantity
+        })) : null
         };
 
         try {
@@ -186,10 +171,9 @@ const CheckoutPage = () => {
             const createdOrder = orderRes.data; 
             const newOrderId = createdOrder.id;
 
-            if (!location.state?.isBuyNow) {
-                localStorage.removeItem('cart');
-                window.dispatchEvent(new Event('storage')); 
-            }
+            
+            localStorage.removeItem('cart');
+            window.dispatchEvent(new Event('cartUpdated')); 
             
             if (formData.paymentMethod === 'VNPAY') {
                 const vnpayRes = await api.get(`/payment/create_url?amount=${finalAmountToPay}&orderInfo=Thanh toan don hang JPHobby&orderId=${newOrderId}`);
@@ -201,7 +185,6 @@ const CheckoutPage = () => {
                     navigate('/my-orders'); 
                 }, 2000);
             }
-
         } catch (err) {
             console.error("Lỗi đặt hàng:", err);
             setError(err.response?.data || t('checkout.errCreate', "Có lỗi xảy ra khi tạo đơn hàng. Vui lòng thử lại."));
@@ -210,6 +193,7 @@ const CheckoutPage = () => {
         }
     };
 
+    if (loading && cartItems.length === 0) return <Container className="text-center py-5"><Spinner animation="border" /></Container>;
     if (cartItems.length === 0) return null;
 
     return (
@@ -220,7 +204,7 @@ const CheckoutPage = () => {
 
             <Form onSubmit={handleSubmit}>
                 <Row className="g-5">
-                    {/* CỘT TRÁI - THÔNG TIN GIAO HÀNG */}
+                    
                     <Col lg={7}>
                         <Card className="shadow-sm border-0 mb-4">
                             <Card.Header className="bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
@@ -279,7 +263,7 @@ const CheckoutPage = () => {
                         </Card>
                     </Col>
 
-                    {/* CỘT PHẢI - ĐƠN HÀNG */}
+                    
                     <Col lg={5}>
                         <Card className="shadow-sm border-0 position-sticky" style={{ top: '20px' }}>
                             <Card.Body className="p-4">
@@ -373,7 +357,7 @@ const CheckoutPage = () => {
 
                                 
 
-                                {/* PRE-ORDER */}
+                                
                                 {hasPreorder && (
                                     <div className="bg-warning bg-opacity-10 p-3 rounded border border-warning mb-3">
                                         <h6 className="fw-bold text-warning-emphasis mb-2">
@@ -414,7 +398,7 @@ const CheckoutPage = () => {
                                 {/* TỔNG THANH TOÁN */}
                                 {hasPreorder && paymentOption === 'DEPOSIT' ? (
                                     <>
-                                        {/* Nếu chọn CỌC: Hiện tổng đơn, và bôi đậm số tiền Cần Cọc */}
+                                        {/* CỌC */}
                                         <div className="d-flex justify-content-between mb-2 align-items-center">
                                             <span className="fw-bold fs-6 text-muted">Tổng giá trị đơn hàng:</span>
                                             <span className="fw-bold fs-5 text-muted text-decoration-line-through">{formatMoney(totalAmount)}</span>
@@ -425,7 +409,7 @@ const CheckoutPage = () => {
                                         </div>
                                     </>
                                 ) : (
-                                    /* Nếu là đơn thường hoặc chọn Thanh toán FULL */
+                                    /* Nếu là đơn thường */
                                     <div className="d-flex justify-content-between mb-4 align-items-center">
                                         <span className="fw-bold fs-5">{t('checkout.total', 'TỔNG THANH TOÁN:')}</span>
                                         <span className="text-danger fw-bold fs-3">{formatMoney(finalAmountToPay )}</span>
@@ -455,7 +439,7 @@ const CheckoutPage = () => {
                 </Row>
             </Form>
 
-            {/* MODAL CHỌN ĐỊA CHỈ GIAO HÀNG */}
+            {/* ĐỊA CHỈ GIAO HÀNG */}
             <Modal show={showAddressModal} onHide={() => setShowAddressModal(false)} centered scrollable>
                 <Modal.Header closeButton>
                     <Modal.Title className="fw-bold">{t('checkout.selectAddressTitle', 'Chọn địa chỉ giao hàng')}</Modal.Title>

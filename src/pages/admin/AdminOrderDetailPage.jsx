@@ -94,7 +94,7 @@ const AdminOrderDetailPage = () => {
                 </div>
 
                 <Row className="g-4">
-                    {/* CỘT THÔNG TIN KHÁCH HÀNG */}
+                    
                     <Col lg={4}>
                         <Card className="shadow-sm border-0 h-100">
                             <Card.Header className="fw-bold bg-white py-3 fs-5 border-bottom">👤 Thông tin khách hàng</Card.Header>
@@ -135,7 +135,7 @@ const AdminOrderDetailPage = () => {
                         </Card>
                     </Col>
 
-                    {/* CỘT DANH SÁCH SẢN PHẨM & TỔNG TIỀN */}
+                    
                     <Col lg={8}>
                         <Card className="shadow-sm border-0">
                             <Card.Header className="fw-bold bg-white py-3 fs-5 border-bottom">🛍️ Sản phẩm & Dòng tiền</Card.Header>
@@ -181,14 +181,14 @@ const AdminOrderDetailPage = () => {
                                     )}
                                 </tbody>
                                 
-                                {/* BẢNG THỐNG KÊ DÒNG TIỀN */}
+                                
                                 <tfoot>
                                     <tr className="bg-light">
                                         <td colSpan="3" className="text-end text-muted py-2">Tổng giá trị sản phẩm:</td>
                                         <td className="text-end fw-bold py-2">{order.totalAmount?.toLocaleString()} đ</td>
                                     </tr>
 
-                                    {/* DÒNG HIỂN THỊ GIẢM GIÁ */}
+                                    
                                     {order.discountAmount > 0 && (
                                         <tr className="bg-light">
                                             <td colSpan="3" className="text-end fw-bold text-success py-2">
@@ -205,7 +205,7 @@ const AdminOrderDetailPage = () => {
                                         <td className="text-end fw-bold fs-5 text-danger py-3 border-bottom">{order.finalAmount?.toLocaleString()} đ</td>
                                     </tr>
                                     
-                                    {/* LOGIC PHÂN TÍCH TIỀN NHƯ BÊN FRONTEND */}
+                                    
                                     {order.paidAmount === order.finalAmount ? (
                                         <tr>
                                             <td colSpan="4" className="text-end text-success fw-bold bg-success bg-opacity-10 py-3">

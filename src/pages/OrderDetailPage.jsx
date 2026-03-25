@@ -103,7 +103,7 @@ const OrderDetailPage = () => {
                             <p className="mb-2"><strong className="text-muted">Ngày đặt:</strong> {order.createdAt ? new Date(order.createdAt).toLocaleString('vi-VN') : 'N/A'}</p>
                             <p className="mb-0"><strong className="text-muted">Thanh toán:</strong> {order.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : order.paymentMethod}</p>
                             
-                            {/* Cho phép hủy nếu đang chờ xử lý hoặc chờ cọc */}
+                            
                             {(order.status === 'PENDING' || order.status === 'PENDING_DEPOSIT') && (
                                 <div className="mt-4 pt-3 border-top">
                                     <Button 
@@ -174,7 +174,7 @@ const OrderDetailPage = () => {
                                     <td className="text-end fw-bold fs-5 text-danger">{formatMoney(order.finalAmount)}</td>
                                 </tr>
 
-                                {/* LOGIC MỚI ĐÃ ĐƯỢC CHUẨN HÓA */}
+                                
                                 {order.paidAmount === order.finalAmount ? (
                                     <tr>
                                         <td colSpan="4" className="text-end text-success fw-bold bg-success bg-opacity-10 py-3">

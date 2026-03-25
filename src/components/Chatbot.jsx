@@ -27,32 +27,26 @@ const Chatbot = () => {
         return null;
     }
 
-    // 2. HÀM XỬ LÝ GỬI TIN NHẮN VÀ GỌI API
     const handleSend = async (e) => {
         e.preventDefault();
         if (!input.trim()) return;
 
         const userMsg = input.trim();
-        // Hiển thị tin nhắn của user lên màn hình
         setMessages(prev => [...prev, { sender: 'user', text: userMsg }]);
         setInput('');
         setIsTyping(true); 
 
         try {
-            // Gọi API xuống Spring Boot
             const response = await api.post('/chat', { message: userMsg });
             
-            // Lấy câu trả lời từ biến "reply" mà Backend trả về
             const botReply = response.data.reply;
             
-            // Thêm câu trả lời của AI vào giao diện
             setMessages(prev => [...prev, { sender: 'bot', text: botReply }]);
         } catch (error) {
             console.error("Lỗi gọi Chatbot API:", error);
-            // Bắt lỗi nếu API tèo
             setMessages(prev => [...prev, { sender: 'bot', text: 'Gomen nasai! 🙇‍♀️ Mình đang bị lỗi kết nối với máy chủ, bạn thông cảm thử lại sau nhé!' }]);
         } finally {
-            setIsTyping(false); // Tắt hiệu ứng gõ chữ
+            setIsTyping(false); 
         }
     };
     
@@ -89,7 +83,6 @@ const Chatbot = () => {
                 </div>
             )}
 
-            {/* 2. CỬA SỔ CHAT */}
             {isOpen && (
                 <Card 
                     className="position-fixed shadow-lg border-0 rounded-4 overflow-hidden" 

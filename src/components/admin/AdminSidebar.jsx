@@ -2,16 +2,16 @@ import { Link, useLocation } from 'react-router-dom';
 import { Nav } from 'react-bootstrap';
 
 const AdminSidebar = () => {
-    const location = useLocation(); // Để biết đang ở trang nào mà tô màu active
+    const location = useLocation();
 
-    // Hàm kiểm tra active
     const isActive = (path) => location.pathname === path;
 
     return (
         <div className="d-flex flex-column flex-shrink-0 p-3 text-white bg-dark" style={{ width: '280px', minHeight: '100vh' }}>
-            <a href="/" className="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-white text-decoration-none">
-                <span className="fs-4 fw-bold">⚡ Admin Panel</span>
-            </a>
+            <Link to="/admin/dashboard" className="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-white text-decoration-none">
+                <i className="bi bi-shield-lock-fill fs-4 me-2 text-warning"></i>
+                <span className="fs-4 fw-bold">Admin Panel</span>
+            </Link>
             <hr />
             <Nav className="flex-column mb-auto">
                 <Nav.Item>
@@ -19,7 +19,8 @@ const AdminSidebar = () => {
                         to="/admin/dashboard" 
                         className={`nav-link text-white ${isActive('/admin/dashboard') ? 'active bg-primary' : ''}`}
                     >
-                        📊 Thống kê (Dashboard)
+                        <i className="bi bi-speedometer2 me-2"></i>
+                        Thống kê (Dashboard)
                     </Link>
                 </Nav.Item>
                 
@@ -28,7 +29,8 @@ const AdminSidebar = () => {
                         to="/admin/products" 
                         className={`nav-link text-white ${isActive('/admin/products') ? 'active bg-primary' : ''}`}
                     >
-                        📦 Quản lý Sản phẩm
+                        <i className="bi bi-box-seam me-2"></i>
+                        Quản lý Sản phẩm
                     </Link>
                 </Nav.Item>
 
@@ -37,7 +39,8 @@ const AdminSidebar = () => {
                         to="/admin/categories" 
                         className={`nav-link text-white ${isActive('/admin/categories') ? 'active bg-primary' : ''}`}
                     >
-                        🏷️ Quản lý Danh mục
+                        <i className="bi bi-tags-fill me-2"></i>
+                        Quản lý Danh mục
                     </Link>
                 </Nav.Item>
 
@@ -46,7 +49,8 @@ const AdminSidebar = () => {
                         to="/admin/manufacturers" 
                         className={`nav-link text-white ${isActive('/admin/manufacturers') ? 'active bg-primary' : ''}`}
                     >
-                        🏭 Quản lý Hãng sản xuất
+                        <i className="bi bi-building me-2"></i>
+                        Quản lý Hãng sản xuất
                     </Link>
                 </Nav.Item>
 
@@ -55,7 +59,8 @@ const AdminSidebar = () => {
                         to="/admin/series" 
                         className={`nav-link text-white ${isActive('/admin/series') ? 'active bg-primary' : ''}`}
                     >
-                        📚 Quản lý Series
+                        <i className="bi bi-collection-play-fill me-2"></i>
+                        Quản lý Series
                     </Link>
                 </Nav.Item>
 
@@ -64,7 +69,18 @@ const AdminSidebar = () => {
                         to="/admin/orders" 
                         className={`nav-link text-white ${isActive('/admin/orders') ? 'active bg-primary' : ''}`}
                     >
-                        📝 Quản lý Đơn hàng
+                        <i className="bi bi-receipt-cutoff me-2"></i>
+                        Quản lý Đơn hàng
+                    </Link>
+                </Nav.Item>
+
+                <Nav.Item>
+                    <Link 
+                        to="/admin/coupons" 
+                        className={`nav-link text-white ${isActive('/admin/coupons') ? 'active bg-primary' : ''}`}
+                    >
+                        <i className="bi bi-ticket-perforated-fill me-2 text-warning"></i>
+                        Quản lý Mã giảm giá
                     </Link>
                 </Nav.Item>
 
@@ -73,20 +89,20 @@ const AdminSidebar = () => {
                         to="/admin/users" 
                         className={`nav-link text-white ${isActive('/admin/users') ? 'active bg-primary' : ''}`}
                     >
-                        👥 Quản lý Người dùng
+                        <i className="bi bi-people-fill me-2"></i>
+                        Quản lý Người dùng
                     </Link>
                 </Nav.Item>
             </Nav>
             <hr />
             
-            {/* Phần User ở dưới cùng */}
             <div className="dropdown">
                 <a href="#" className="d-flex align-items-center text-white text-decoration-none" data-bs-toggle="dropdown">
-                    <img src="https://github.com/mdo.png" alt="" width="32" height="32" className="rounded-circle me-2" />
+                    <i className="bi bi-person-circle fs-4 me-2"></i>
                     <strong>Admin</strong>
                 </a>
-                <Link to="/" className="btn btn-outline-light btn-sm mt-2 w-100">
-                    Về trang bán hàng
+                <Link to="/" className="btn btn-outline-light btn-sm mt-3 w-100">
+                    <i className="bi bi-house-door-fill me-2"></i> Về trang bán hàng
                 </Link>
             </div>
         </div>

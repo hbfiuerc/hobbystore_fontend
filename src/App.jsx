@@ -26,7 +26,11 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import WishlistPage from './pages/WishlistPage';
 import AddressPage from './pages/AddressPage';
 import PreorderGuidePage from './pages/PreorderGuidePage';
+import AdminCouponPage from './pages/admin/AdminCouponPage';
 
+
+
+import AdminRoute from './components/AdminRoute';
 function App() {
   return (
     <Router>
@@ -42,18 +46,21 @@ function App() {
             <Route path="/my-orders" element={<MyOrdersPage />} />
             <Route path="/order/:id" element={<OrderDetailPage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-            <Route path="/admin/products" element={<AdminProductPage />} />
-            <Route path="/admin/orders" element={<AdminOrderPage />} />
-            <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
-            <Route path="/admin/users" element={<AdminUserPage />} />
+            <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
+            <Route path="/admin/products" element={<AdminRoute><AdminProductPage /></AdminRoute>} />
+            <Route path="/admin/orders" element={<AdminRoute><AdminOrderPage /></AdminRoute>} />
+            <Route path="/admin/orders/:id" element={<AdminRoute><AdminOrderDetailPage /></AdminRoute>} />
+            <Route path="/admin/users" element={<AdminRoute><AdminUserPage /></AdminRoute>} />
+            <Route path="/admin/categories" element={<AdminRoute><AdminCategoryPage /></AdminRoute>} />
+            <Route path="/admin/manufacturers" element={<AdminRoute><AdminManufacturerPage /></AdminRoute>} />
+            <Route path="/admin/series" element={<AdminRoute><AdminSeriesPage /></AdminRoute>} />
+            <Route path="/admin/coupons" element={<AdminRoute><AdminCouponPage /></AdminRoute>} />
+
             <Route path="/search" element={<SearchPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/products" element={<ProductList />} />
             {/* <Route path="/search" element={<ProductList />} /> */}
-            <Route path="/admin/categories" element={<AdminCategoryPage />} />
-            <Route path="/admin/manufacturers" element={<AdminManufacturerPage />} />
-            <Route path="/admin/series" element={<AdminSeriesPage />} />
+            
             <Route path="/payment-result" element={<PaymentResultPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />

@@ -75,55 +75,51 @@ const ProductDetailPage = () => {
         }
     };
 
-    const handleAddToCart = () => {
-        const cartItem = {
-            productId: product.id,
-            name: product.name || t('product.unknownName', "Sản phẩm"), 
-            price: product.price_vnd || 0,
-            thumbnail: product.thumbnail || "https://placehold.co/100x100?text=No+Image",
-            quantity: parseInt(quantity),
-            sku: product.sku,
-            isPreorder: product.isPreorder || product.is_preorder || product.status === 'PRE_ORDER',
-            depositAmount: product.depositAmount || product.deposit_amount || (product.price_vnd * 0.5)
-        };
-
-        let cart = JSON.parse(localStorage.getItem('cart')) || [];
-        const existingItem = cart.find(item => item.productId === product.id);
-        if (existingItem) {
-            existingItem.quantity += parseInt(quantity);
-        } else {
-            cart.push(cartItem);
+    const handleAddToCart = async () => {
+        if (!user) {
+            toast.warning(t('product.loginRequired', 'Vui lòng đăng nhập để mua hàng!'));
+            navigate('/login');
+            return;
         }
 
-        localStorage.setItem('cart', JSON.stringify(cart));
-        window.dispatchEvent(new Event('storage'));
-        
-        toast.success(
-            <div>
-                {t('product.addedToCart', 'Đã thêm sản phẩm vào giỏ hàng!')} <br />
-                <span 
-                    onClick={() => navigate('/cart')} 
-                    style={{ textDecoration: 'underline', cursor: 'pointer', fontWeight: 'bold' }}
-                >
-                    &rarr; {t('product.viewCart', 'Xem giỏ hàng ngay')}
-                </span>
-            </div>,
-            { autoClose: 3000 }
-        );
+        try {
+            
+            await api.post('/cart/add', {
+                productId: product.id,
+                quantity: parseInt(quantity)
+            });
+            window.dispatchEvent(new Event('cartUpdated'));
+            toast.success(
+                <div>
+                    {t('product.addedToCart', 'Đã thêm sản phẩm vào giỏ hàng!')} <br />
+                    <span 
+                        onClick={() => navigate('/cart')} 
+                        style={{ textDecoration: 'underline', cursor: 'pointer', fontWeight: 'bold' }}
+                    >
+                        &rarr; {t('product.viewCart', 'Xem giỏ hàng ngay')}
+                    </span>
+                </div>,
+                { autoClose: 3000 }
+            );
+        } catch (error) {
+            console.error("Lỗi thêm vào giỏ:", error);
+            toast.error(t('product.addError', 'Có lỗi xảy ra, không thể thêm vào giỏ hàng!'));
+        }
     };
 
     const handleBuyNow = () => {
+        if (!user) { navigate('/login'); return; }
+
         const buyNowItem = {
             productId: product.id,
-            name: product.name || t('product.unknownName', "Sản phẩm"),
-            price: product.price_vnd || 0,
-            thumbnail: mainImage || product.thumbnail || "https://placehold.co/100x100?text=No+Image",
+            name: product.name,
+            price: product.price_vnd,
+            thumbnail: mainImage || product.thumbnail,
             quantity: parseInt(quantity),
-            sku: product.sku,
-            isPreorder: product.isPreorder || product.is_preorder || product.status === 'PRE_ORDER',
-            depositAmount: product.depositAmount || product.deposit_amount || (product.price_vnd * 0.5)
+            isPreorder: product.is_preorder 
         };
 
+        
         navigate('/checkout', { state: { isBuyNow: true, items: [buyNowItem] } });
     };
 
@@ -134,7 +130,7 @@ const ProductDetailPage = () => {
     return (
         <Container className="py-5 bg-white mt-4 rounded shadow-sm">
             <Row className="g-5">
-                {/* HÌNH ẢNH & MÔ TẢ  */}
+                
                 <Col md={6}>
                     
                     <div className="border rounded p-3 mb-3 d-flex justify-content-center bg-light shadow-sm" style={{ height: '450px' }}>
@@ -165,7 +161,7 @@ const ProductDetailPage = () => {
                         )}
                     </div>
 
-                    {/* MÔ TẢ SẢN PHẨM  */}
+                    
                     <div className="mt-5 border-top pt-4">
                         <h5 className="fw-bold mb-3 text-uppercase">🔧 {t('product.infoTitle', 'Thông tin sản phẩm')}</h5>
                         
@@ -206,7 +202,7 @@ const ProductDetailPage = () => {
                 </Col>
 
 
-                {/* MUA HÀNG & THÔNG TIN CƠ BẢN */}
+                
                 <Col md={6}>
                     <div className="mb-2">
                         {product.status === 'IN_STOCK' || product.status === 'AVAILABLE' ? (
@@ -225,7 +221,7 @@ const ProductDetailPage = () => {
                         <span>{t('product.sold', 'Đã bán:')} <strong className="text-dark">0</strong></span>
                     </div>
                     
-                    {/* GIÁ */}
+                    
                     <div className="bg-light p-3 rounded mb-4 border d-flex align-items-center gap-3">
                         <h2 className="text-danger fw-bold mb-0">
                             {(product.price_vnd || 0).toLocaleString()} đ
@@ -267,7 +263,7 @@ const ProductDetailPage = () => {
                         </Row>
                     </div>
 
-                    {/* LỰA CHỌN MUA HÀNG / LIÊN HỆ  */}
+                    
                     {(product.isPreorder || product.is_preorder || product.status === 'PRE_ORDER') && (
                         <div className="bg-warning bg-opacity-10 p-3 rounded mb-4 border border-warning">
                             <h6 className="fw-bold text-warning-emphasis mb-2">
@@ -288,7 +284,7 @@ const ProductDetailPage = () => {
                         </div>
                     )} 
                         <div className="mt-4 pt-3 border-top">
-                            {/* CHỌN SỐ LƯỢNG */}
+                        
                             <div className="d-flex align-items-center mb-4">
                                 <span className="me-4 text-muted fw-bold">{t('product.quantity', 'Số lượng:')}</span>
                                 <div className="d-flex align-items-center border rounded bg-white">
@@ -329,7 +325,7 @@ const ProductDetailPage = () => {
                                 </span>
                             </div>
 
-                            {/* CỤM NÚT MUA HÀNG */}
+                            
                             <div className="d-flex gap-3">
                                 <Button 
                                     variant="outline-primary" 
@@ -364,7 +360,7 @@ const ProductDetailPage = () => {
                         </div>
 
 
-                    {/* CHÍNH SÁCH BÁN HÀNG */}
+                    
                     <div className="mt-4 p-3 border rounded bg-light text-muted small">
                         <p className="mb-1">✅ <strong>{t('product.policyAuth', 'Cam kết chính hãng 100%')}</strong> {t('product.policyAuthDesc', 'từ Nhật Bản.')}</p>
                         <p className="mb-1">📦 <strong>{t('product.policyPack', 'Đóng gói cẩn thận')}</strong>, {t('product.policyPackDesc', 'bọc chống sốc dày dặn hộp cacton siêu cứng.')}</p>

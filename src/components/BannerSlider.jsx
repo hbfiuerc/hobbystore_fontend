@@ -40,13 +40,11 @@ const BannerSlider = () => {
         <Carousel fade nextLabel="" prevLabel="" indicators={true} className="mb-5 shadow-sm">
             {banners.map((banner) => (
                 <Carousel.Item key={banner.id} style={{ height: '500px' }}>
-                    {/* Lớp phủ màu đen trong suốt để chữ dễ đọc hơn trên nền ảnh */}
                     <div 
                         className="position-absolute w-100 h-100 bg-dark" 
                         style={{ opacity: '0.5', zIndex: 1 }}
                     ></div>
                     
-                    {/* Ảnh Banner */}
                     <img
                         className="d-block w-100 h-100"
                         src={banner.image}
@@ -54,7 +52,6 @@ const BannerSlider = () => {
                         style={{ objectFit: 'cover' }}
                     />
                     
-                    {/* Nội dung chữ trên Banner */}
                     <Carousel.Caption className="d-flex flex-column justify-content-center align-items-center h-100 pb-0" style={{ zIndex: 2 }}>
                         <h1 className="display-3 fw-bold text-white text-uppercase text-shadow mb-1">
                             {banner.title}

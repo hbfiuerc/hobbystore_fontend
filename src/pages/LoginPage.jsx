@@ -7,7 +7,6 @@ import { GoogleLogin } from '@react-oauth/google';
 import { Link } from 'react-router-dom';
 
 const LoginPage = () => {
-    
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
@@ -21,12 +20,15 @@ const LoginPage = () => {
 
         try {
             const response = await api.post('/auth/login', {
-                email: email, 
+                username: email, 
                 password: password
             });
 
-            const token = response.data; 
-            login(token, email); 
+            const token = response.data.token; 
+            const username = response.data.username || email; 
+            const roles = response.data.roles || []; 
+
+            login(token, username, roles); 
 
             alert("Đăng nhập thành công!");
             navigate('/');
@@ -44,8 +46,9 @@ const LoginPage = () => {
             
             const token = res.data.accessToken || res.data; 
             const username = res.data.user?.email || "Google User"; 
+            const roles = res.data.roles || ['ROLE_USER']; 
             
-            login(token, username);
+            login(token, username, roles);
             
             alert("Đăng nhập bằng Google thành công!");
             navigate('/'); 
@@ -104,7 +107,6 @@ const LoginPage = () => {
                         }}
                     />
                     
-                    {/* chuyển sang Đăng ký  */}
                     <div className="text-center mt-4 border-top pt-3">
                         <small>Chưa có tài khoản? <Link to="/register" className="fw-bold">Đăng ký ngay</Link></small>
                     </div>
