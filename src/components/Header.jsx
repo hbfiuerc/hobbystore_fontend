@@ -74,15 +74,12 @@ const Header = () => {
 
     return (
         <header className="bg-dark sticky-top shadow-sm">
-            {/* ================= TẦNG 1: LOGO & TÌM KIẾM ================= */}
             <div className="container py-3 d-flex flex-wrap align-items-center justify-content-between">
                 
-                {/*  Logo */}
                 <Link to="/" className="text-decoration-none text-white fw-bold fs-3 text-nowrap me-lg-5 mb-2 mb-lg-0">
                     🇯🇵 Shuminatsu
                 </Link>
 
-                {/*  Thanh tìm kiếm */}
                 <Form className="d-flex flex-grow-1 mx-lg-5 mb-3 mb-lg-0" onSubmit={handleSearch} style={{ maxWidth: '600px' }}>
                     <Form.Control
                         type="search"
@@ -96,9 +93,7 @@ const Header = () => {
                     </Button>
                 </Form>
 
-                {/*  Công cụ */}
                 <div className="d-flex align-items-center gap-3">
-                    {/* Ngôn ngữ */}
                     <NavDropdown 
                         title={i18n.language === 'ja' ? '🇯🇵' : '🇻🇳'} 
                         id="language-dropdown" 
@@ -109,7 +104,6 @@ const Header = () => {
                         <NavDropdown.Item onClick={() => changeLanguage('ja')}>🇯🇵 日本語</NavDropdown.Item>
                     </NavDropdown>
 
-                    {/* Giỏ hàng */}
                     <Link to="/cart" className="text-decoration-none text-white position-relative d-flex align-items-center me-2">
                         <span className="fs-5">🛒</span>
                         <Badge bg="danger" className="position-absolute top-0 start-100 translate-middle rounded-pill border border-light">
@@ -121,7 +115,6 @@ const Header = () => {
                             <i className="bi bi-heart fs-4"></i>
                         </Link>
                     )}
-                    {/* Tài khoản */}
                     {user ? (
                         <NavDropdown title={<span className="text-warning fw-bold">{user.username}</span>} id="user-dropdown" align="end">
                             <NavDropdown.Item as={Link} to="/profile">{t('header.profile', 'Hồ sơ cá nhân')}</NavDropdown.Item>
@@ -149,7 +142,6 @@ const Header = () => {
                 </div>
             </div>
 
-            {/* TẦNG 2: THANH MENU ĐIỀU HƯỚNG */}
             <Navbar bg="dark" variant="dark" expand="lg" className="border-top border-secondary py-1">
                 <Container>
                     <Navbar.Toggle aria-controls="menu-navbar-nav" className="ms-auto border-0" />
@@ -187,6 +179,9 @@ const Header = () => {
                             >
                                 <i className="bi bi-journal-bookmark me-1"></i>
                                 {t('header.preorderGuide', 'Hướng dẫn Pre-order')}
+                            </Nav.Link>
+                            <Nav.Link as={Link} to="/blogs" className="text-white fw-semibold ms-3">
+                                Tin Tức / Blog
                             </Nav.Link>
                         </Nav>
                     </Navbar.Collapse>

@@ -93,6 +93,16 @@ const AdminSidebar = () => {
                         Quản lý Người dùng
                     </Link>
                 </Nav.Item>
+
+                <Nav.Item>
+                    <Link 
+                        to="/admin/blogs" 
+                        className={`nav-link text-white ${isActive('/admin/blogs/create') ? 'active bg-primary' : ''}`}
+                    >
+                        <i className="bi bi-pen-fill me-2 text-info"></i>
+                        Viết Blog (AI)
+                    </Link>
+                </Nav.Item>
             </Nav>
             <hr />
             

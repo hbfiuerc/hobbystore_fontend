@@ -27,8 +27,10 @@ import WishlistPage from './pages/WishlistPage';
 import AddressPage from './pages/AddressPage';
 import PreorderGuidePage from './pages/PreorderGuidePage';
 import AdminCouponPage from './pages/admin/AdminCouponPage';
-
-
+import AdminBlogPage from './pages/admin/AdminBlogPage';
+import AdminBlogCreatePage from './pages/admin/AdminBlogCreatePage';
+import BlogListPage from './pages/BlogListPage';
+import BlogDetailPage from './pages/BlogDetailPage';
 
 import AdminRoute from './components/AdminRoute';
 function App() {
@@ -55,7 +57,12 @@ function App() {
             <Route path="/admin/manufacturers" element={<AdminRoute><AdminManufacturerPage /></AdminRoute>} />
             <Route path="/admin/series" element={<AdminRoute><AdminSeriesPage /></AdminRoute>} />
             <Route path="/admin/coupons" element={<AdminRoute><AdminCouponPage /></AdminRoute>} />
+            <Route path="/admin/blogs/create" element={<AdminBlogCreatePage />} />
+            <Route path="/admin/blogs" element={<AdminBlogPage />} />
+            <Route path="/admin/blogs/edit/:id" element={<AdminBlogCreatePage />} />
 
+            <Route path="/blogs" element={<BlogListPage />} />
+            <Route path="/blogs/:id" element={<BlogDetailPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/products" element={<ProductList />} />
