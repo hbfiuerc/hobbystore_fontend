@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Container, Table, Button, Modal, Form } from 'react-bootstrap';
+import { Container, Table, Button, Modal, Form,Badge  } from 'react-bootstrap';
 import api from '../../services/api';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { Link } from 'react-router-dom';
@@ -52,14 +52,36 @@ const AdminSeriesPage = () => {
         }
     };
 
+    // const handleDelete = async (id) => {
+    //     if (window.confirm("Bạn có chắc chắn muốn xóa Series này?")) {
+    //         try {
+    //             await api.delete(`/admin/series/${id}`);
+    //             alert("Đã xóa thành công!");
+    //             fetchSeries();
+    //         } catch (error) {
+    //             alert(error.response?.data || "Không thể xóa Series này vì đã có sản phẩm liên kết!");
+    //         }
+    //     }
+    // };
+
+    const handleRestore = async (id) => {
+        try {
+            await api.put(`/admin/series/${id}/restore`);
+            alert("Đã hiển thị lại series!");
+            fetchSeries();
+        } catch (error) {
+            alert("Lỗi khi khôi phục series!");
+        }
+    };
+
     const handleDelete = async (id) => {
-        if (window.confirm("Bạn có chắc chắn muốn xóa Series này?")) {
+        if (window.confirm("Bạn có chắc chắn muốn ẨN series này? Khách hàng sẽ không thấy series này trên Menu nữa.")) {
             try {
                 await api.delete(`/admin/series/${id}`);
-                alert("Đã xóa thành công!");
+                alert("Đã ẩn series thành công!");
                 fetchSeries();
             } catch (error) {
-                alert(error.response?.data || "Không thể xóa Series này vì đã có sản phẩm liên kết!");
+                alert("Lỗi: " + (error.response?.data || "Không thể ẩn series này"));
             }
         }
     };
@@ -80,18 +102,33 @@ const AdminSeriesPage = () => {
                         <thead className="bg-light text-secondary">
                             <tr>
                                 <th className="py-3 px-4" style={{ width: '10%' }}>ID</th>
-                                <th style={{ width: '60%' }}>Tên Series (Slug)</th>
+                                <th style={{ width: '40%' }}>Tên Series (Slug)</th>
+                                <th className="text-center" style={{ width: '20%' }}>Trạng thái</th> {/* THÊM CỘT NÀY */}
                                 <th className="text-center" style={{ width: '30%' }}>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
                             {seriesList.map(s => (
-                                <tr key={s.id}>
+                                <tr key={s.id} className={s.enabled === false ? "bg-light opacity-75" : ""}>
                                     <td className="px-4 fw-bold text-muted">#{s.id}</td>
                                     <td className="fw-bold text-dark">{s.slug}</td>
+
+                                    {/* CỘT TRẠNG THÁI MỚI */}
                                     <td className="text-center">
-                                        <Button variant="outline-primary" size="sm" className="me-2 fw-bold px-3" onClick={() => handleShowModal(s)}>Sửa</Button>
-                                        <Button variant="outline-danger" size="sm" className="fw-bold px-3" onClick={() => handleDelete(s.id)}>Xóa</Button>
+                                        {s.enabled !== false ? (
+                                            <Badge bg="success" pill>Hoạt động</Badge>
+                                        ) : (
+                                            <Badge bg="secondary" pill>Tạm ẩn</Badge>
+                                        )}
+                                    </td>
+
+                                    <td className="text-center">
+                                        <Button variant="outline-primary" size="sm" className="me-2 fw-bold" onClick={() => handleShowModal(s)}>Sửa</Button>
+                                        {s.enabled !== false ? (
+                                            <Button variant="outline-danger" size="sm" className="fw-bold px-3" onClick={() => handleDelete(s.id)}>Ẩn</Button>
+                                        ) : (
+                                            <Button variant="success" size="sm" className="fw-bold px-3" onClick={() => handleRestore(s.id)}>Hiện</Button>
+                                        )}
                                     </td>
                                 </tr>
                             ))}

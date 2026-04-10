@@ -250,8 +250,9 @@ const AdminProductPage = () => {
                                                 className="fw-bold text-dark text-truncate" 
                                                 title={p.name}
                                             >
-                                                {p.name}
+                                                
                                                 {p.isDeleted && <Badge bg="danger" className="ms-2">ĐÃ ẨN</Badge>}
+                                                {p.name}
                                             </div>
                                             <Badge bg="light" text="dark" className="border mt-1">
                                                 {p.sku}

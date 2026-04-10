@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Container, Table, Button, Modal, Form } from 'react-bootstrap';
+import { Container, Table, Button, Modal, Form ,Badge } from 'react-bootstrap';
 import api from '../../services/api';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { Link } from 'react-router-dom';
@@ -52,14 +52,36 @@ const AdminManufacturerPage = () => {
         }
     };
 
+    // const handleDelete = async (id) => {
+    //     if (window.confirm("Bạn có chắc chắn muốn xóa hãng này?")) {
+    //         try {
+    //             await api.delete(`/admin/manufacturers/${id}`);
+    //             alert("Đã xóa thành công!");
+    //             fetchManufacturers();
+    //         } catch (error) {
+    //             alert(error.response?.data || "Không thể xóa hãng này vì đã có sản phẩm liên kết!");
+    //         }
+    //     }
+    // };
+
+    const handleRestore = async (id) => {
+        try {
+            await api.put(`/admin/manufacturers/${id}/restore`);
+            alert("Đã hiển thị lại hãng sản xuất!");
+            fetchManufacturers();
+        } catch (error) {
+            alert("Lỗi khi khôi phục hãng sản xuất!");
+        }
+    };
+
     const handleDelete = async (id) => {
-        if (window.confirm("Bạn có chắc chắn muốn xóa hãng này?")) {
+        if (window.confirm("Bạn có chắc chắn muốn ẨN hãng sản xuất này? Khách hàng sẽ không thấy hãng này trên Menu nữa.")) {
             try {
                 await api.delete(`/admin/manufacturers/${id}`);
-                alert("Đã xóa thành công!");
+                alert("Đã ẩn hãng sản xuất thành công!");
                 fetchManufacturers();
             } catch (error) {
-                alert(error.response?.data || "Không thể xóa hãng này vì đã có sản phẩm liên kết!");
+                alert("Lỗi: " + (error.response?.data || "Không thể ẩn hãng sản xuất này"));
             }
         }
     };
@@ -80,18 +102,33 @@ const AdminManufacturerPage = () => {
                         <thead className="bg-light text-secondary">
                             <tr>
                                 <th className="py-3 px-4" style={{ width: '10%' }}>ID</th>
-                                <th style={{ width: '60%' }}>Tên Hãng</th>
+                                <th style={{ width: '40%' }}>Tên Hãng</th>
+                                <th className="text-center" style={{ width: '20%' }}>Trạng thái</th> {/* THÊM CỘT NÀY */}
                                 <th className="text-center" style={{ width: '30%' }}>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
                             {manufacturers.map(m => (
-                                <tr key={m.id}>
+                                <tr key={m.id} className={m.enabled === false ? "bg-light opacity-75" : ""}>
                                     <td className="px-4 fw-bold text-muted">#{m.id}</td>
                                     <td className="fw-bold text-dark">{m.name}</td>
+                                    
+                                    {/* CỘT TRẠNG THÁI MỚI */}
                                     <td className="text-center">
-                                        <Button variant="outline-primary" size="sm" className="me-2 fw-bold px-3" onClick={() => handleShowModal(m)}>Sửa</Button>
-                                        <Button variant="outline-danger" size="sm" className="fw-bold px-3" onClick={() => handleDelete(m.id)}>Xóa</Button>
+                                        {m.enabled !== false ? (
+                                            <Badge bg="success" pill>Hoạt động</Badge>
+                                        ) : (
+                                            <Badge bg="secondary" pill>Đang ẩn</Badge>
+                                        )}
+                                    </td>
+
+                                    <td className="text-center">
+                                        <Button variant="outline-primary" size="sm" className="me-2 fw-bold" onClick={() => handleShowModal(m)}>Sửa</Button>
+                                        {m.enabled !== false ? (
+                                            <Button variant="outline-danger" size="sm" className="fw-bold px-3" onClick={() => handleDelete(m.id)}>Ẩn</Button>
+                                        ) : (
+                                            <Button variant="success" size="sm" className="fw-bold px-3" onClick={() => handleRestore(m.id)}>Hiện</Button>
+                                        )}
                                     </td>
                                 </tr>
                             ))}

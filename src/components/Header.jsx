@@ -55,7 +55,7 @@ const Header = () => {
         return () => {
             window.removeEventListener('cartUpdated', fetchCartCount);
         };
-    }, [user]);
+    }, [user, location.pathname]);
 
     if (location.pathname.startsWith('/admin')) {
         return null;

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Container, Row, Col, Card, Badge, Spinner, Alert } from 'react-bootstrap';
 import api from '../services/api';
-import { Link } from 'react-router-dom';
+import { Link ,useLocation} from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import BannerSlider from '../components/BannerSlider';
+
 
 const ProductCard = ({ product, t }) => {
     return (
