@@ -71,7 +71,7 @@ const AdminManufacturerPage = () => {
                     <Link to="/admin/dashboard" className="btn btn-outline-secondary">&larr; Quay lại Dashboard</Link>
                 </div>
                 <div className="d-flex justify-content-between align-items-center mb-4">
-                    <h2>🏭 Quản Lý Hãng Sản Xuất</h2>
+                    <h2>Quản Lý Hãng Sản Xuất</h2>
                     <Button variant="success" onClick={() => handleShowModal(null)}>+ Thêm Hãng Mới</Button>
                 </div>
 

@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import Header from './components/Header';
+import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -77,9 +78,7 @@ function App() {
             
           </Routes>
         </main>
-        <footer className="bg-dark text-white text-center py-3">
-          &copy; 2026 Shuminatsu - Nguyễn Xuân Tùng
-        </footer>
+        <Footer />
       </div>
       <Chatbot />
       <ToastContainer 

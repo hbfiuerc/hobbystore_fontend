@@ -4,7 +4,6 @@ import { Container, Row, Col, Card, Spinner, Alert, Badge } from 'react-bootstra
 import api from '../services/api';
 
 const SearchPage = () => {
-    // Lấy từ khóa từ URL 
     const [searchParams] = useSearchParams();
     const keyword = searchParams.get('keyword') || '';
     
@@ -13,14 +12,12 @@ const SearchPage = () => {
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        // Nếu không có từ khóa thì không gọi API
         if (!keyword.trim()) return;
 
         const fetchSearchResults = async () => {
             setLoading(true);
             setError(null);
             try {
-                // Gọi API tìm kiếm xuống Backend 
                 const res = await api.get('/products/search', {
                     params: { 
                         keyword: keyword,
@@ -41,9 +38,8 @@ const SearchPage = () => {
         };
 
         fetchSearchResults();
-    }, [keyword]); // Chạy lại mỗi khi keyword trên URL thay đổi
+    }, [keyword]); 
 
-    // Hàm format tiền tệ
     const formatMoney = (amount) => {
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
     };
@@ -54,7 +50,6 @@ const SearchPage = () => {
                 🔍 Kết quả tìm kiếm cho: <span className="text-primary">"{keyword}"</span>
             </h3>
 
-            {/* Trạng thái Loading */}
             {loading && (
                 <div className="text-center py-5">
                     <Spinner animation="border" variant="primary" />
@@ -62,10 +57,8 @@ const SearchPage = () => {
                 </div>
             )}
 
-            {/* Trạng thái Lỗi */}
             {error && <Alert variant="danger">{error}</Alert>}
 
-            {/* Trạng thái Không tìm thấy */}
             {!loading && !error && products.length === 0 && keyword && (
                 <div className="text-center py-5 bg-white shadow-sm rounded">
                     <i className="bi bi-emoji-frown fs-1 text-muted mb-3 d-block"></i>
@@ -75,13 +68,11 @@ const SearchPage = () => {
                 </div>
             )}
 
-            {/* Hiển thị danh sách sản phẩm */}
             {!loading && !error && products.length > 0 && (
                 <Row className="g-4">
                     {products.map((product) => (
                         <Col key={product.id} xs={6} md={4} lg={3}>
                             <Card className="h-100 shadow-sm border-0 product-card">
-                                {/* Ảnh sản phẩm (Dùng padding-bottom để giữ khung vuông) */}
                                 <div style={{ position: 'relative', paddingBottom: '100%', backgroundColor: '#f8f9fa' }}>
                                     <Link to={`/products/${product.id}`}>
                                         <Card.Img 
@@ -96,7 +87,6 @@ const SearchPage = () => {
                                             onError={(e) => { e.target.src = "https://via.placeholder.com/300?text=Lỗi+Ảnh" }} 
                                         />
                                     </Link>
-                                    {/* Badge Trạng thái kho */}
                                     {product.stock_quantity <= 0 && (
                                         <Badge bg="danger" className="position-absolute top-0 end-0 m-2">
                                             Hết hàng

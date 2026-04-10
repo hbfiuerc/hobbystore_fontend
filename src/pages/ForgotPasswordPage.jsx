@@ -16,7 +16,6 @@ const ForgotPasswordPage = () => {
     const [error, setError] = useState('');
     const [successMsg, setSuccessMsg] = useState('');
 
-    // Hàm 1: Yêu cầu gửi mã OTP
     const handleSendOtp = async (e) => {
         e.preventDefault();
         if (!email) {
@@ -37,7 +36,6 @@ const ForgotPasswordPage = () => {
         }
     };
 
-    // Hàm 2: Xác nhận đổi mật khẩu
     const handleResetPassword = async (e) => {
         e.preventDefault();
         setError('');
@@ -73,7 +71,6 @@ const ForgotPasswordPage = () => {
                     {error && <Alert variant="danger">{error}</Alert>}
                     {successMsg && <Alert variant="success">{successMsg}</Alert>}
 
-                    {/* FORM 1: NHẬP EMAIL ĐỂ NHẬN MÃ */}
                     {!isOtpSent ? (
                         <Form onSubmit={handleSendOtp}>
                             <Form.Group className="mb-4">
@@ -92,7 +89,6 @@ const ForgotPasswordPage = () => {
                             </Button>
                         </Form>
                     ) : (
-                        /* FORM 2: NHẬP OTP VÀ MẬT KHẨU MỚI */
                         <Form onSubmit={handleResetPassword}>
                             <Form.Group className="mb-3">
                                 <Form.Label>Mã xác thực (OTP)</Form.Label>

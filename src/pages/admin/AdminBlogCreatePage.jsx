@@ -8,7 +8,7 @@ import api from '../../services/api';
 import AdminLayout from "../../components/admin/AdminLayout";
 
 const AdminBlogCreatePage = () => {
-    const { id } = useParams(); // Lấy ID trên thanh URL nếu đang ở chế độ Sửa
+    const { id } = useParams(); 
     const navigate = useNavigate();
     
     const [title, setTitle] = useState('');
@@ -16,7 +16,6 @@ const AdminBlogCreatePage = () => {
     const [content, setContent] = useState('');
     const [isLoadingAI, setIsLoadingAI] = useState(false);
 
-    // KIỂM TRA: Nếu có ID -> Đây là chế độ Sửa -> Gọi API lấy bài cũ đổ vào Form
     useEffect(() => {
         if (id) {
             const fetchBlog = async () => {

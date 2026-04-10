@@ -7,14 +7,12 @@ const PaymentResultPage = () => {
     
     const [searchParams] = useSearchParams(); 
     
-    // State quản lý giao diện: 'processing' (đang xử lý), 'success' (thành công), 'fail' (thất bại)
     const [status, setStatus] = useState('processing'); 
     const [message, setMessage] = useState('');
 
     useEffect(() => {
         const verifyPayment = async () => {
             try {
-                // Gom toàn bộ tham số trên URL thành 1 chuỗi 
                 const queryString = searchParams.toString();
 
                 if (!queryString) {

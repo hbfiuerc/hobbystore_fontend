@@ -106,7 +106,6 @@ const WishlistPage = () => {
                     {wishlist.map(product => (
                         <Col key={product.id} xs={6} md={4} lg={3}>
                             <Card className="h-100 shadow-sm border-0 product-card position-relative">
-                                {/* Nút Xóa */}
                                 <Button 
                                     variant="light" 
                                     className="position-absolute top-0 end-0 m-2 rounded-circle shadow-sm text-danger border-0"

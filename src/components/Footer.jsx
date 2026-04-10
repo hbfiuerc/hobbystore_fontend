@@ -13,8 +13,8 @@ const Footer = () => {
                             Hệ thống bán lẻ và nhận đặt trước (Pre-order) Mô hình, Anime Figure, Nendoroid, và Gunpla chính hãng trực tiếp từ Nhật Bản. Cam kết đóng gói siêu tốc và an toàn.
                         </p>
                         <ul className="list-unstyled mb-0 text-secondary small">
-                            <li className="mb-2"><i className="bi bi-geo-alt-fill text-primary me-2"></i>123 Đường Cầu Giấy, P. Dịch Vọng, Q. Cầu Giấy, Hà Nội</li>
-                            <li className="mb-2"><i className="bi bi-telephone-fill text-primary me-2"></i>Hotline: 0988.xxx.xxx (9h00 - 21h00)</li>
+                            <li className="mb-2"><i className="bi bi-geo-alt-fill text-primary me-2"></i>Nhổn, P. Minh Khai, Q. Bắc Từ Liêm, Hà Nội</li>
+                            <li className="mb-2"><i className="bi bi-telephone-fill text-primary me-2"></i>Hotline: 0988.917.360 (9h00 - 21h00)</li>
                             <li><i className="bi bi-envelope-fill text-primary me-2"></i>Email: cskh@shuminatsu.vn</li>
                         </ul>
                     </Col>
@@ -47,8 +47,8 @@ const Footer = () => {
                     <Col lg={3} md={6}>
                         <h5 className="fw-bold mb-3 text-white">Kết nối với chúng tôi</h5>
                         <div className="d-flex gap-3 mb-4">
-                            <a href="#" className="text-light bg-secondary bg-opacity-25 p-2 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}><i className="bi bi-facebook"></i></a>
-                            <a href="#" className="text-light bg-secondary bg-opacity-25 p-2 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}><i className="bi bi-instagram"></i></a>
+                            <a href="https://www.facebook.com/share/1RrLEGVjKs/" className="text-light bg-secondary bg-opacity-25 p-2 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}><i className="bi bi-facebook"></i></a>
+                            <a href="https://www.instagram.com/ngxt04?igsh=MTl4dncwMnhqdWtkMQ==" className="text-light bg-secondary bg-opacity-25 p-2 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}><i className="bi bi-instagram"></i></a>
                             <a href="#" className="text-light bg-secondary bg-opacity-25 p-2 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}><i className="bi bi-youtube"></i></a>
                         </div>
                         

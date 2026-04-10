@@ -180,8 +180,13 @@ const Header = () => {
                                 <i className="bi bi-journal-bookmark me-1"></i>
                                 {t('header.preorderGuide', 'Hướng dẫn Pre-order')}
                             </Nav.Link>
-                            <Nav.Link as={Link} to="/blogs" className="text-white fw-semibold ms-3">
-                                Tin Tức / Blog
+                            <Nav.Link 
+                                as={Link} 
+                                to="/blogs" 
+                                className="px-3"
+                            >
+                                <i className="bi bi-journal-bookmark me-1"></i>
+                                {t('header.blogs', 'Tin Tức')}
                             </Nav.Link>
                         </Nav>
                     </Navbar.Collapse>

@@ -26,7 +26,7 @@ const AdminBlogPage = () => {
             try {
                 await api.delete(`/blogs/${id}`);
                 toast.success("Đã xóa bài viết!");
-                fetchBlogs(); // Load lại danh sách
+                fetchBlogs(); 
             } catch (error) {
                 toast.error("Lỗi khi xóa bài viết!");
             }
@@ -38,7 +38,6 @@ const AdminBlogPage = () => {
             <Container fluid className="py-4">
                 <div className="d-flex justify-content-between align-items-center mb-4">
                     <h3 className="fw-bold"><i className="bi bi-journal-text text-primary me-2"></i>Quản lý Bài viết (Blog)</h3>
-                    {/* Nút này sẽ dẫn sang trang nhờ AI viết bài */}
                     <Link to="/admin/blogs/create" className="btn btn-primary">
                         + Viết bài mới bằng AI
                     </Link>

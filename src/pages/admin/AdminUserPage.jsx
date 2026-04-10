@@ -32,6 +32,15 @@ const AdminUserPage = () => {
         }
     };
 
+    const handleToggleStatus = async (id) => {
+        try {
+            await api.put(`/admin/users/${id}/status`);
+            fetchUsers(); // Tải lại danh sách để cập nhật UI
+        } catch (error) {
+            alert("Lỗi: " + (error.response?.data || "Không thể thực hiện thao tác này"));
+        }
+    };
+
     return (
         <AdminLayout>
             <Container fluid>
@@ -50,6 +59,7 @@ const AdminUserPage = () => {
                             <th>Thông tin cá nhân</th>
                             <th>Liên hệ</th>
                             <th>Vai trò (Role)</th>
+                            <th>Trạng thái</th>
                             <th>Hành động</th>
                         </tr>
                     </thead>
@@ -86,14 +96,22 @@ const AdminUserPage = () => {
                                     ))}
                                 </td>
                                 <td>
-                                    <Button 
-                                        variant="outline-danger" 
-                                        size="sm" 
-                                        onClick={() => handleDelete(user.id)}
-                                        disabled={user.username === 'admin'} 
-                                    >
-                                        Xóa
-                                    </Button>
+                                    {user.enabled ? 
+                                        <Badge bg="success">Hoạt động</Badge> : 
+                                        <Badge bg="danger">Đang bị khóa</Badge>
+                                    }
+                                </td>
+                                <td>
+                                    {user.username !== 'admin' && (
+                                        <Button 
+                                            variant={user.enabled ? "outline-danger" : "outline-success"} 
+                                            size="sm" 
+                                            className="fw-bold px-3"
+                                            onClick={() => handleToggleStatus(user.id)}
+                                        >
+                                            {user.enabled ? "Khóa" : "Mở khóa"}
+                                        </Button>
+                                    )}
                                 </td>
                             </tr>
                         ))}

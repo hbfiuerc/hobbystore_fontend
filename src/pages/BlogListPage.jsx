@@ -7,7 +7,6 @@ const BlogListPage = () => {
     const [blogs, setBlogs] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // Gọi API lấy danh sách bài viết ĐÃ ĐĂNG
     useEffect(() => {
         const fetchPublishedBlogs = async () => {
             try {
@@ -23,7 +22,6 @@ const BlogListPage = () => {
         fetchPublishedBlogs();
     }, []);
 
-    // Hàm tiện ích: Loại bỏ các thẻ HTML để lấy chữ thô làm phần xem trước (Preview)
     const stripHtml = (htmlString) => {
         const tmp = document.createElement("DIV");
         tmp.innerHTML = htmlString;
@@ -55,7 +53,6 @@ const BlogListPage = () => {
                         blogs.map((blog) => (
                             <Col md={4} key={blog.id}>
                                 <Card className="h-100 shadow-sm border-0 blog-card">
-                                    {/* Nếu có ảnh thumbnail thì hiển thị, không thì dùng ảnh mặc định */}
                                     <Card.Img 
                                         variant="top" 
                                         src={blog.thumbnail || "https://placehold.co/600x400/eeeeee/999999?text=Shuminatsu+Blog"} 
@@ -70,7 +67,6 @@ const BlogListPage = () => {
                                             {blog.createdAt ? new Date(blog.createdAt).toLocaleDateString('vi-VN') : 'Mới cập nhật'}
                                         </Card.Text>
                                         <Card.Text className="flex-grow-1 text-secondary">
-                                            {/* Dùng hàm stripHtml để hiển thị text sạch */}
                                             {stripHtml(blog.content)}
                                         </Card.Text>
                                         <div className="mt-auto pt-3 border-top">

@@ -32,7 +32,7 @@ const AdminProductPage = () => {
 
     const fetchProducts = async () => {
         try {
-            const res = await api.get('/products?size=100&lang=vi');
+            const res = await api.get('/admin/products/all?lang=vi');
             if (res.data && res.data.content) {
                 setProducts(res.data.content || res.data);
             } else {
@@ -146,13 +146,25 @@ const AdminProductPage = () => {
     };
 
     const handleDelete = async (id) => {
-        if (window.confirm("Bạn có chắc chắn muốn xóa sản phẩm này?")) {
+        if (window.confirm("Bạn có chắc chắn muốn ẨN sản phẩm này? (Sản phẩm sẽ không hiển thị với khách hàng nhưng vẫn lưu trong kho)")) {
             try {
                 await api.delete(`/admin/products/${id}`);
-                alert("Đã xóa thành công!");
-                fetchProducts();
+                alert("Đã ẩn sản phẩm thành công!");
+                fetchProducts(); 
             } catch (error) {
-                alert("Không thể xóa sản phẩm này (có thể do đã có đơn hàng liên kết)");
+                alert("Lỗi khi thực hiện thao tác ẩn sản phẩm!");
+            }
+        }
+    };
+
+    const handleRestore = async (id) => {
+        if (window.confirm("Bạn muốn hiển thị lại sản phẩm này trên cửa hàng?")) {
+            try {
+                await api.put(`/admin/products/${id}/restore`);
+                alert("Sản phẩm đã được hiển thị lại!");
+                fetchProducts(); 
+            } catch (error) {
+                alert("Lỗi khi khôi phục sản phẩm!");
             }
         }
     };
@@ -172,7 +184,7 @@ const AdminProductPage = () => {
                 </div>
                 
                 <div className="d-flex justify-content-between align-items-center mb-4">
-                    <h2>📦 Quản Lý Sản Phẩm</h2>
+                    <h2>Quản Lý Sản Phẩm</h2>
                     <Button variant="success" size="lg" className="fw-bold shadow-sm" onClick={() => handleShowModal(null)}>
                         + Thêm Sản Phẩm Mới
                     </Button>
@@ -239,6 +251,7 @@ const AdminProductPage = () => {
                                                 title={p.name}
                                             >
                                                 {p.name}
+                                                {p.isDeleted && <Badge bg="danger" className="ms-2">ĐÃ ẨN</Badge>}
                                             </div>
                                             <Badge bg="light" text="dark" className="border mt-1">
                                                 {p.sku}
@@ -252,14 +265,23 @@ const AdminProductPage = () => {
                                         </td>
                                         <td className="text-center">
                                             <Button variant="outline-primary" size="sm" className="me-2 fw-bold px-3" onClick={() => handleShowModal(p)}>Sửa</Button>
-                                            <Button variant="outline-danger" size="sm" className="fw-bold px-3" onClick={() => handleDelete(p.id)}>Xóa</Button>
+                                            {p.isDeleted ? (
+                                                <Button variant="success" size="sm" className="fw-bold" onClick={() => handleRestore(p.id)}>
+                                                    <i className="bi bi-arrow-counterclockwise"></i> Hiện
+                                                </Button>
+                                            ) : (
+                                                // Nếu chưa xóa -> Hiện nút Xóa (Ẩn)
+                                                <Button variant="outline-danger" size="sm" className="fw-bold" onClick={() => handleDelete(p.id)}>
+                                                    Ẩn
+                                                </Button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))
                             ) : (
                                 <tr>
                                     <td colSpan="6" className="text-center py-5 text-muted">
-                                        Không tìm thấy sản phẩm nào phù hợp với bộ lọc. 🕵️‍♂️
+                                        Không tìm thấy sản phẩm nào phù hợp với bộ lọc.
                                     </td>
                                 </tr>
                             )}
@@ -271,7 +293,7 @@ const AdminProductPage = () => {
                 <Modal show={showModal} onHide={() => setShowModal(false)} size="xl" backdrop="static">
                     <Modal.Header closeButton className="bg-light">
                         <Modal.Title className="fw-bold">
-                            {editingProduct ? `Sửa sản phẩm: ${editingProduct.sku}` : "📦 Thêm Sản Phẩm Mới"}
+                            {editingProduct ? `Sửa sản phẩm: ${editingProduct.sku}` : "Thêm Sản Phẩm Mới"}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body className="p-4">

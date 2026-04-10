@@ -56,6 +56,25 @@ const MyOrdersPage = () => {
         }
     };
 
+    const handlePreviewInvoice = async (orderId) => {
+        try {
+
+            const response = await api.get(`/orders/${orderId}/export-invoice`, {
+                responseType: 'blob' 
+            });
+
+            const file = new Blob([response.data], { type: 'application/pdf' });
+
+            const fileURL = URL.createObjectURL(file);
+
+            window.open(fileURL, '_blank');
+
+        } catch (error) {
+            console.error("Lỗi khi xem hóa đơn:", error);
+            alert("Không thể hiển thị hóa đơn lúc này! Vui lòng thử lại sau.");
+        }
+    };
+
     return (
         <Container className="py-5">
             <h2 className="mb-4 fw-bold">📦 {t('orders.title', 'Lịch sử đơn hàng')}</h2>
@@ -106,10 +125,10 @@ const MyOrdersPage = () => {
                                             {t('orders.viewDetail', 'Xem chi tiết')}
                                         </Link>
                                         <button 
-                                            onClick={() => handleDownloadInvoice(order.id)} 
-                                            className="btn btn-sm btn-danger fw-bold px-3 text-nowrap ms-2"
+                                            onClick={() => handlePreviewInvoice(order.id)}
+                                            className="btn btn-sm btn-info fw-bold px-3 text-nowrap ms-2 text-white" 
                                         >
-                                            <i className="bi bi-file-earmark-pdf-fill me-1"></i> Xuất PDF
+                                            <i className="bi bi-eye-fill me-1"></i> {t('orders.viewInvoice', 'Xem hóa đơn')}
                                         </button>
                                     </td>
                                 </tr>

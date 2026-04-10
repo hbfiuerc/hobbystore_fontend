@@ -65,15 +65,14 @@ const BlogDetailPage = () => {
                 </div>
             </div>
 
-            {/* NỘI DUNG BÀI VIẾT - ĐÃ THÊM CSS CHỐNG TRÀN CHỮ */}
             <div 
                 className="blog-content fs-5 lh-lg text-secondary" 
                 style={{ 
-                    wordWrap: 'break-word',      // Ép xuống dòng khi từ quá dài
-                    overflowWrap: 'break-word',  // Hỗ trợ các trình duyệt hiện đại
-                    wordBreak: 'break-word',     // Bẻ đôi từ nếu cần để không tràn khung
-                    whiteSpace: 'normal',        // Đảm bảo không bị dính thuộc tính nowrap
-                    maxWidth: '100%',            // Không bao giờ rộng quá cha nó
+                    wordWrap: 'break-word',      
+                    overflowWrap: 'break-word', 
+                    wordBreak: 'break-word',     
+                    whiteSpace: 'normal',        
+                    maxWidth: '100%',           
                 }}
                 dangerouslySetInnerHTML={{ __html: blog.content }} 
             />

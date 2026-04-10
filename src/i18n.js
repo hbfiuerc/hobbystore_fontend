@@ -20,7 +20,8 @@ const resources = {
         series: "Series",
         manufacturers: "Hãng sản xuất",
         addresses: "Sổ địa chỉ",
-        preorderGuide: "Hướng dẫn Pre-order"
+        preorderGuide: "Hướng dẫn Pre-order",
+        blogs: "Tin tức"
       },
       home: {
         hero1: {
@@ -211,7 +212,8 @@ const resources = {
         series: "シリーズ",
         manufacturers: "メーカー",
         addresses: "アドレス帳",
-        preorderGuide: "事前注文ガイド"
+        preorderGuide: "事前注文ガイド",
+        blogs: "ニュース"
       },
       home: {
         hero1: {

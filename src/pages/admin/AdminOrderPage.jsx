@@ -86,6 +86,25 @@ const AdminOrderPage = () => {
         }
     };
 
+    const handlePreviewInvoice = async (orderId) => {
+        try {
+
+            const response = await api.get(`/orders/${orderId}/export-invoice`, {
+                responseType: 'blob' 
+            });
+
+            const file = new Blob([response.data], { type: 'application/pdf' });
+
+            const fileURL = URL.createObjectURL(file);
+
+            window.open(fileURL, '_blank');
+
+        } catch (error) {
+            console.error("Lỗi khi xem hóa đơn:", error);
+            alert("Không thể hiển thị hóa đơn lúc này! Vui lòng thử lại sau.");
+        }
+    };
+
     return (
         <AdminLayout>
             <Container fluid className="py-4">
@@ -116,7 +135,6 @@ const AdminOrderPage = () => {
                             <tr key={order.id}>
                                 <td className="fw-bold text-primary">#{order.id}</td>
                                 <td>
-                                    {/* Bảo vệ chống null */}
                                     <strong>{order.recipientName || order.user?.fullName || 'Khách vãng lai'}</strong><br/>
                                     <small className="text-muted">{order.recipientPhone || 'Không có SĐT'}</small>
                                 </td>
@@ -132,7 +150,6 @@ const AdminOrderPage = () => {
                                         style={{ width: '180px', cursor: 'pointer' }} 
                                         value={order.status}
                                         onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                                        // Vô hiệu hóa đổi nếu đã Hoàn thành hoặc Hủy
                                         disabled={order.status === 'COMPLETED' || order.status === 'CANCELLED'} 
                                     >
                                         <option value="PENDING">Chờ xử lý</option>
@@ -150,10 +167,10 @@ const AdminOrderPage = () => {
                                         Xem & Xử lý
                                     </Link>
                                     <button 
-                                        onClick={() => handleDownloadInvoice(order.id)} 
-                                        className="btn btn-sm btn-danger fw-bold px-3 text-nowrap ms-2"
+                                        onClick={() => handlePreviewInvoice(order.id)}
+                                        className="btn btn-sm btn-info fw-bold px-3 text-nowrap ms-2 text-white" 
                                     >
-                                        <i className="bi bi-file-earmark-pdf-fill me-1"></i> Xuất PDF
+                                        <i className="bi bi-eye-fill me-1"></i> Xem hóa đơn
                                     </button>
                                 </td>
                             </tr>

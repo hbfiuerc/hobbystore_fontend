@@ -89,7 +89,7 @@ const AdminOrderDetailPage = () => {
                 </div>
 
                 <div className="d-flex justify-content-between align-items-center mb-4">
-                    <h3 className="fw-bold mb-0">📦 Đơn hàng #{order.id}</h3>
+                    <h3 className="fw-bold mb-0">Đơn hàng #{order.id}</h3>
                     <div className="fs-5"><span className="me-2 text-muted">Trạng thái hiện tại:</span>{getStatusBadge(order.status)}</div>
                 </div>
 

@@ -14,7 +14,6 @@ const PreorderGuidePage = () => {
 
             <Row className="justify-content-center">
                 <Col lg={10}>
-                    {/* BƯỚC 1 */}
                     <Card className="border-0 shadow-sm mb-4">
                         <Card.Body className="p-4 d-flex">
                             <div className="me-4 d-none d-md-block">
@@ -35,7 +34,6 @@ const PreorderGuidePage = () => {
                         </Card.Body>
                     </Card>
 
-                    {/* BƯỚC 2 */}
                     <Card className="border-0 shadow-sm mb-4">
                         <Card.Body className="p-4 d-flex">
                             <div className="me-4 d-none d-md-block">
@@ -58,7 +56,6 @@ const PreorderGuidePage = () => {
                         </Card.Body>
                     </Card>
 
-                    {/* BƯỚC 3 */}
                     <Card className="border-0 shadow-sm mb-4">
                         <Card.Body className="p-4 d-flex">
                             <div className="me-4 d-none d-md-block">
@@ -78,7 +75,6 @@ const PreorderGuidePage = () => {
                         </Card.Body>
                     </Card>
 
-                    {/* BƯỚC 4 */}
                     <Card className="border-0 shadow-sm mb-5">
                         <Card.Body className="p-4 d-flex">
                             <div className="me-4 d-none d-md-block">

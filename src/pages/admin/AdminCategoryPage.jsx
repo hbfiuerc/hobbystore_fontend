@@ -78,7 +78,7 @@ const AdminCategoryPage = () => {
                     </Link>
                 </div>
                 <div className="d-flex justify-content-between align-items-center mb-4">
-                    <h2>🏷️ Quản Lý Danh Mục</h2>
+                    <h2>Quản Lý Danh Mục</h2>
                     <Button variant="success" onClick={() => handleShowModal(null)}>+ Thêm Danh Mục Mới</Button>
                 </div>
 

@@ -107,7 +107,7 @@ const RegisterPage = () => {
                                     <Form.Control 
                                         type="text" name="fullName" required
                                         value={formData.fullName} onChange={handleChange} 
-                                        disabled={isOtpSent} // Khóa ô nhập nếu đã gửi OTP
+                                        disabled={isOtpSent} 
                                     />
                                 </Form.Group>
                             </Col>

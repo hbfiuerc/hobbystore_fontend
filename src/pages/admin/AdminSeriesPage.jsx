@@ -71,7 +71,7 @@ const AdminSeriesPage = () => {
                     <Link to="/admin/dashboard" className="btn btn-outline-secondary">&larr; Quay lại Dashboard</Link>
                 </div>
                 <div className="d-flex justify-content-between align-items-center mb-4">
-                    <h2>🎬 Quản Lý Series (Tác Phẩm)</h2>
+                    <h2>Quản Lý Series (Tác Phẩm)</h2>
                     <Button variant="success" onClick={() => handleShowModal(null)}>+ Thêm Series Mới</Button>
                 </div>
 

@@ -53,7 +53,6 @@ const Chatbot = () => {
 
     return (
         <>
-            {/* 1. NÚT MỞ CHAT (ẢNH ANIME) */}
             {!isOpen && (
                 <div 
                     className="position-fixed shadow-lg d-flex align-items-center justify-content-center"

@@ -45,7 +45,7 @@ const AdminDashboardPage = () => {
         <AdminLayout>                
             <Container fluid className="py-4">
                 <div className="d-flex justify-content-between align-items-center mb-4">
-                    <h2 className="mb-0 fw-bold">📊 Bảng Điều Khiển</h2>
+                    <h2 className="mb-0 fw-bold">Bảng Điều Khiển</h2>
                     <Link to="/admin/products" className="btn btn-primary fw-bold">📦 Quản lý Sản phẩm</Link>
                 </div>
 
