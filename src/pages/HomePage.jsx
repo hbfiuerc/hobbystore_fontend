@@ -133,7 +133,7 @@ const HomePage = () => {
                 {/* Header */}
                 <div className="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
                     <h2 className="fw-bold text-uppercase mb-0">
-                        🔥 {t('home.latestProducts', 'Sản phẩm mới nhất')}
+                        {t('home.latestProducts', 'Sản phẩm mới nhất')}
                     </h2>
                 </div>
 
