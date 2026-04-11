@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../context/AuthContext';
 import ProductReviews from '../components/ProductReviews';
 
+
 const ProductDetailPage = () => {
     
     const { t, i18n } = useTranslation(); 
@@ -107,8 +108,11 @@ const ProductDetailPage = () => {
         }
     };
 
-    const handleBuyNow = () => {
-        if (!user) { navigate('/login'); return; }
+    const handleBuyNow = async () => {
+        if (!user) { 
+            navigate('/login'); 
+            return; 
+        }
 
         const buyNowItem = {
             productId: product.id,
@@ -119,8 +123,18 @@ const ProductDetailPage = () => {
             isPreorder: product.is_preorder 
         };
 
-        
-        navigate('/checkout', { state: { isBuyNow: true, items: [buyNowItem] } });
+        try {
+            await api.post(`/cart/add?userId=${user.id}`, {
+                productId: product.id,
+                quantity: parseInt(quantity)
+            });
+
+            navigate('/checkout', { state: { isBuyNow: true, items: [buyNowItem] } });
+
+        } catch (error) {
+            console.error("Lỗi khi xử lý Mua ngay:", error);
+            alert("Không thể thêm vào giỏ hàng, vui lòng thử lại!");
+        }
     };
 
     if (loading) return <Container className="text-center py-5"><Spinner animation="border" variant="primary" /></Container>;
