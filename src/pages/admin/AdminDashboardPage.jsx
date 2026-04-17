@@ -131,9 +131,37 @@ const AdminDashboardPage = () => {
                                 <Card className="shadow-sm border-0 h-100 p-3">
                                     <h5 className="fw-bold text-secondary mb-4 text-uppercase small">Gợi ý quản trị</h5>
                                     <ListGroup variant="flush">
-                                        <ListGroup.Item className="px-0 py-3 text-muted small">💡 Kiểm tra đơn hàng <strong>Chờ xử lý</strong>.</ListGroup.Item>
-                                        <ListGroup.Item className="px-0 py-3 text-muted small">💡 Cập nhật ảnh cho các mẫu Gundam mới.</ListGroup.Item>
-                                        <ListGroup.Item className="px-0 py-3 text-muted small">💡 Phân tích xu hướng mua hàng theo tháng.</ListGroup.Item>
+                                        <ListGroup.Item className="px-0 py-3 border-bottom action-item">
+                                            <Link to="/admin/orders/pending" className="text-decoration-none text-dark d-flex align-items-center">
+                                                <span className="me-3 fs-5"></span>
+                                                <span>Kiểm tra đơn hàng <strong>Chờ xử lý</strong></span>
+                                                <i className="bi bi-chevron-right ms-auto text-primary"></i>
+                                            </Link>
+                                        </ListGroup.Item>
+
+                                        <ListGroup.Item className="px-0 py-3 border-bottom action-item">
+                                            <Link to="/admin/products" className="text-decoration-none text-dark d-flex align-items-center">
+                                                <span className="me-3 fs-5"></span>
+                                                <span>Cập nhật <strong>Sản phẩm mới</strong></span>
+                                                <i className="bi bi-chevron-right ms-auto text-primary"></i>
+                                            </Link>
+                                        </ListGroup.Item>
+
+                                        <ListGroup.Item className="px-0 py-3 border-bottom action-item">
+                                            <Link to="/admin/users" className="text-decoration-none text-dark d-flex align-items-center">
+                                                <span className="me-3 fs-5"></span>
+                                                <span>Quản lý <strong>Khách hàng</strong></span>
+                                                <i className="bi bi-chevron-right ms-auto text-primary"></i>
+                                            </Link>
+                                        </ListGroup.Item>
+
+                                        <ListGroup.Item className="px-0 py-3 border-0 action-item">
+                                            <Link to="/admin/blogs/create" className="text-decoration-none text-dark d-flex align-items-center">
+                                                <span className="me-3 fs-5"></span>
+                                                <span>Viết <strong>Bài viết / Tin tức</strong> mới</span>
+                                                <i className="bi bi-chevron-right ms-auto text-primary"></i>
+                                            </Link>
+                                        </ListGroup.Item>
                                     </ListGroup>
                                 </Card>
                             </Col>

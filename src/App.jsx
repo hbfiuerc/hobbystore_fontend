@@ -32,6 +32,7 @@ import AdminBlogPage from './pages/admin/AdminBlogPage';
 import AdminBlogCreatePage from './pages/admin/AdminBlogCreatePage';
 import BlogListPage from './pages/BlogListPage';
 import BlogDetailPage from './pages/BlogDetailPage';
+import AdminPendingOrderPage from './pages/admin/AdminPendingOrderPage';
 
 import AdminRoute from './components/AdminRoute';
 function App() {
@@ -52,6 +53,7 @@ function App() {
             <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
             <Route path="/admin/products" element={<AdminRoute><AdminProductPage /></AdminRoute>} />
             <Route path="/admin/orders" element={<AdminRoute><AdminOrderPage /></AdminRoute>} />
+            <Route path="/admin/orders/pending" element={<AdminRoute><AdminPendingOrderPage /></AdminRoute>} />
             <Route path="/admin/orders/:id" element={<AdminRoute><AdminOrderDetailPage /></AdminRoute>} />
             <Route path="/admin/users" element={<AdminRoute><AdminUserPage /></AdminRoute>} />
             <Route path="/admin/categories" element={<AdminRoute><AdminCategoryPage /></AdminRoute>} />

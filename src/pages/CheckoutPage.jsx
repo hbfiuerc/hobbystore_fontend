@@ -25,6 +25,9 @@ const CheckoutPage = () => {
     const [selectedAddress, setSelectedAddress] = useState(null);
     const [showAddressModal, setShowAddressModal] = useState(false);
 
+    // =========================================================================
+    // 1. LẤY DỮ LIỆU (ĐỊA CHỈ & GIỎ HÀNG)
+    // =========================================================================
     useEffect(() => {
         if (!user) {
             toast.warning(t('checkout.errLogin', "Vui lòng đăng nhập để tiến hành đặt hàng!"));
@@ -43,7 +46,6 @@ const CheckoutPage = () => {
                 if (location.state && location.state.isBuyNow) {
                     setCartItems(location.state.items); 
                 } else {
-                    
                     const cartRes = await api.get('/cart');
                     const itemsFromDb = cartRes.data;
                     
@@ -52,7 +54,6 @@ const CheckoutPage = () => {
                         navigate('/cart'); 
                         return;
                     }
-                    
                     
                     const formattedCart = itemsFromDb.map(item => ({
                         productId: item.product.id,
@@ -77,25 +78,14 @@ const CheckoutPage = () => {
         fetchCheckoutData();
     }, [user, navigate, t, location]);
 
-    // Các tính toán tiền 
+    // =========================================================================
+    // 2. LOGIC TÍNH TOÁN TIỀN TỐI ƯU CHO PRE-ORDER
+    // =========================================================================
     const hasPreorder = cartItems.some(item => item.isPreorder);
     const [paymentOption, setPaymentOption] = useState('FULL');
-
-    const totalAmount = cartItems.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
-    const totalDeposit = cartItems.reduce((sum, item) => {
-        if (item.isPreorder) {
-            const deposit = item.depositAmount || (item.price * 0.5); 
-            return sum + (deposit * (item.quantity || 1));
-        }
-        return sum + ((item.price || 0) * (item.quantity || 1));
-    }, 0);
-
-    const baseAmountToPay = (hasPreorder && paymentOption === 'DEPOSIT') ? totalDeposit : totalAmount;
-    const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
-    const finalAmountToPay = Math.max(0, baseAmountToPay - discountAmount);
-
     const [formData, setFormData] = useState({ paymentMethod: 'COD' });
 
+    // Tự động ép chọn VNPay và Cọc nếu có hàng Pre-order
     useEffect(() => {
         if (hasPreorder) {
             setFormData(prev => ({ ...prev, paymentMethod: 'VNPAY' }));
@@ -103,6 +93,32 @@ const CheckoutPage = () => {
         }
     }, [hasPreorder]);
 
+    // Bóc tách các loại tiền
+    const normalItemsTotal = cartItems.reduce((sum, item) => !item.isPreorder ? sum + ((item.price || 0) * (item.quantity || 1)) : sum, 0);
+    const preorderItemsTotal = cartItems.reduce((sum, item) => item.isPreorder ? sum + ((item.price || 0) * (item.quantity || 1)) : sum, 0);
+    
+    const preorderDepositTotal = cartItems.reduce((sum, item) => {
+        if (item.isPreorder) {
+            const deposit = item.depositAmount || (item.price * 0.5); 
+            return sum + (deposit * (item.quantity || 1));
+        }
+        return sum;
+    }, 0);
+
+    const remainingBalance = preorderItemsTotal - preorderDepositTotal;
+    const totalAmount = normalItemsTotal + preorderItemsTotal; // Tổng giá trị giỏ hàng để xét mã giảm giá
+
+    // Base Amount (Cần thanh toán)
+    const baseAmountToPay = (hasPreorder && paymentOption === 'DEPOSIT') 
+        ? (normalItemsTotal + preorderDepositTotal) 
+        : totalAmount;
+
+    const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+    const finalAmountToPay = Math.max(0, baseAmountToPay - discountAmount);
+
+    // =========================================================================
+    // 3. CÁC HÀM XỬ LÝ (FORMAT SỐ, MÃ GIẢM GIÁ, SUBMIT)
+    // =========================================================================
     const formatMoney = (amount) => {
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
     };
@@ -138,7 +154,6 @@ const CheckoutPage = () => {
         toast.info('Đã gỡ mã giảm giá.');
     };
 
-    
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(null);
@@ -148,7 +163,6 @@ const CheckoutPage = () => {
             return;
         }
 
-        
         const payload = {
             recipientName: selectedAddress.recipientName,
             phone: selectedAddress.phoneNumber, 
@@ -159,9 +173,9 @@ const CheckoutPage = () => {
             couponCode: appliedCoupon ? appliedCoupon.code : null,
             discountAmount: appliedCoupon ? appliedCoupon.discountAmount : 0,
             items: location.state?.isBuyNow ? location.state.items.map(i => ({
-            productId: i.productId,
-            quantity: i.quantity
-        })) : null
+                productId: i.productId,
+                quantity: i.quantity
+            })) : null
         };
 
         try {
@@ -171,12 +185,11 @@ const CheckoutPage = () => {
             const createdOrder = orderRes.data; 
             const newOrderId = createdOrder.id;
 
-            
             localStorage.removeItem('cart');
             window.dispatchEvent(new Event('cartUpdated')); 
             
             if (formData.paymentMethod === 'VNPAY') {
-                const vnpayRes = await api.get(`/payment/create_url?amount=${finalAmountToPay}&orderInfo=Thanh toan don hang JPHobby&orderId=${newOrderId}`);
+                const vnpayRes = await api.get(`/payment/create_url?amount=${finalAmountToPay}&orderInfo=Thanh toan don hang Shuminatsu&orderId=${newOrderId}`);
                 window.location.href = vnpayRes.data.url; 
             } 
             else {
@@ -193,6 +206,9 @@ const CheckoutPage = () => {
         }
     };
 
+    // =========================================================================
+    // 4. GIAO DIỆN CHÍNH
+    // =========================================================================
     if (loading && cartItems.length === 0) return <Container className="text-center py-5"><Spinner animation="border" /></Container>;
     if (cartItems.length === 0) return null;
 
@@ -205,6 +221,7 @@ const CheckoutPage = () => {
             <Form onSubmit={handleSubmit}>
                 <Row className="g-5">
                     
+                    {/* CỘT TRÁI: THÔNG TIN GIAO HÀNG & PHƯƠNG THỨC THANH TOÁN */}
                     <Col lg={7}>
                         <Card className="shadow-sm border-0 mb-4">
                             <Card.Header className="bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
@@ -238,32 +255,52 @@ const CheckoutPage = () => {
 
                                 <h5 className="fw-bold mb-3 border-bottom pb-3 mt-5">💳 {t('checkout.paymentMethod', 'Phương thức thanh toán')}</h5>
                                 <div className="p-3 border rounded mb-2 bg-light">
+                                    {/* ẨN NÚT COD NẾU CÓ PRE-ORDER */}
+                                    {!hasPreorder && (
+                                        <Form.Check 
+                                            type="radio"
+                                            label={t('checkout.cod', 'Thanh toán khi nhận hàng (COD)')}
+                                            name="paymentMethod"
+                                            value="COD"
+                                            id="pay-cod"
+                                            checked={formData.paymentMethod === 'COD'}
+                                            onChange={handleChange}
+                                            className="mb-3"
+                                        />
+                                    )}
+
                                     <Form.Check 
                                         type="radio"
-                                        label={t('checkout.cod', 'Thanh toán khi nhận hàng (COD)')}
-                                        name="paymentMethod"
-                                        value="COD"
-                                        id="pay-cod"
-                                        checked={formData.paymentMethod === 'COD'}
-                                        onChange={handleChange}
-                                        disabled={hasPreorder} 
-                                    />
-                                    <Form.Check 
-                                        type="radio"
-                                        label={t('checkout.vnpay', 'Thanh toán trực tuyến VNPay')}
+                                        label={
+                                            <span>
+                                                {t('checkout.vnpay', 'Thanh toán trực tuyến VNPay')}
+                                                {hasPreorder && (
+                                                    <Badge bg="danger" className="ms-2 ms-md-3 align-text-bottom">
+                                                        Bắt buộc với đơn Pre-order
+                                                    </Badge>
+                                                )}
+                                            </span>
+                                        }
                                         name="paymentMethod"
                                         value="VNPAY"
                                         id="pay-vnpay"
                                         checked={formData.paymentMethod === 'VNPAY'}
                                         onChange={handleChange}
-                                        className="mt-2"
+                                        className={hasPreorder ? "fw-bold" : "mt-2"}
                                     />
+                                    
+                                    {hasPreorder && (
+                                        <div className="ms-4 mt-2 text-muted small fst-italic border-start border-warning border-3 ps-2">
+                                            <i className="bi bi-info-circle me-1"></i>
+                                            Vì đơn hàng có chứa sản phẩm đặt trước (Pre-order), bạn cần thanh toán cọc qua VNPay để xác nhận đơn.
+                                        </div>
+                                    )}
                                 </div>                              
                             </Card.Body>
                         </Card>
                     </Col>
 
-                    
+                    {/* CỘT PHẢI: TÓM TẮT ĐƠN HÀNG */}
                     <Col lg={5}>
                         <Card className="shadow-sm border-0 position-sticky" style={{ top: '20px' }}>
                             <Card.Body className="p-4">
@@ -284,13 +321,17 @@ const CheckoutPage = () => {
                                                 </span>
                                             </div>
                                             <div className="flex-grow-1">
-                                                <div className="fw-bold text-truncate" style={{ maxWidth: '180px' }}>{item.name}</div>
+                                                <div className="fw-bold text-truncate" style={{ maxWidth: '180px' }}>
+                                                    {item.isPreorder && <Badge bg="warning" text="dark" className="me-1">PRE</Badge>}
+                                                    {item.name}
+                                                </div>
                                                 <div className="text-danger">{formatMoney(item.price)}</div>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
 
+                                {/* MÃ GIẢM GIÁ */}
                                 <div className="mb-4">
                                     <h6 className="fw-bold mb-3">
                                         <i className="bi bi-ticket-perforated-fill me-2 text-danger fs-5 align-middle"></i>
@@ -340,24 +381,7 @@ const CheckoutPage = () => {
                                 </div>
                                 <hr className="text-muted mb-4" />
 
-                                <div className="d-flex justify-content-between mb-2">
-                                    <span className="text-muted">{t('checkout.tempPrice', 'Tạm tính:')}</span>
-                                    <span>{formatMoney(totalAmount)}</span>
-                                </div>
-                                <div className="d-flex justify-content-between mb-3 pb-3 border-bottom">
-                                    <span className="text-muted">{t('checkout.shippingFee', 'Phí vận chuyển:')}</span>
-                                    <span className="text-success fw-bold">{t('checkout.free', 'Miễn phí')}</span>
-                                </div>
-                                {appliedCoupon && (
-                                    <div className="d-flex justify-content-between mb-3 pb-3 border-bottom text-success">
-                                        <span className="fw-bold"><i className="bi bi-tags-fill me-2"></i>Giảm giá ({appliedCoupon.code}):</span>
-                                        <span className="fw-bold">- {formatMoney(appliedCoupon.discountAmount)}</span>
-                                    </div>
-                                )}
-
-                                
-
-                                
+                                {/* TÙY CHỌN CỌC (NẾU CÓ PRE-ORDER) */}
                                 {hasPreorder && (
                                     <div className="bg-warning bg-opacity-10 p-3 rounded border border-warning mb-3">
                                         <h6 className="fw-bold text-warning-emphasis mb-2">
@@ -368,8 +392,10 @@ const CheckoutPage = () => {
                                             id="pay-deposit"
                                             label={
                                                 <span>
-                                                    Đặt cọc trước 1 phần
-                                                    <div className="text-muted small">Số tiền còn lại sẽ thanh toán khi hàng về.</div>
+                                                    Thanh toán cọc (Khuyên dùng)
+                                                    <div className="text-muted small">
+                                                        Thanh toán 100% hàng có sẵn + Cọc 50% cho hàng Pre-order.
+                                                    </div>
                                                 </span>
                                             }
                                             name="paymentOption"
@@ -394,32 +420,59 @@ const CheckoutPage = () => {
                                     </div>
                                 )}
 
-                                
-                                {/* TỔNG THANH TOÁN */}
+                                {/* HIỂN THỊ TÓM TẮT TRƯỚC GIẢM GIÁ */}
+                                <div className="d-flex justify-content-between mb-2">
+                                    <span className="text-muted">{t('checkout.tempPrice', 'Tạm tính:')}</span>
+                                    <span>{formatMoney(totalAmount)}</span>
+                                </div>
+                                <div className="d-flex justify-content-between mb-3 pb-3 border-bottom">
+                                    <span className="text-muted">{t('checkout.shippingFee', 'Phí vận chuyển:')}</span>
+                                    <span className="text-success fw-bold">{t('checkout.free', 'Miễn phí')}</span>
+                                </div>
+                                {appliedCoupon && (
+                                    <div className="d-flex justify-content-between mb-3 pb-3 border-bottom text-success">
+                                        <span className="fw-bold"><i className="bi bi-tags-fill me-2"></i>Giảm giá ({appliedCoupon.code}):</span>
+                                        <span className="fw-bold">- {formatMoney(appliedCoupon.discountAmount)}</span>
+                                    </div>
+                                )}
+
+                                {/* CHI TIẾT TỔNG THANH TOÁN (PHÂN RÃ PRE-ORDER VÀ HÀNG SẴN) */}
                                 {hasPreorder && paymentOption === 'DEPOSIT' ? (
                                     <>
-                                        {/* CỌC */}
-                                        <div className="d-flex justify-content-between mb-2 align-items-center">
-                                            <span className="fw-bold fs-6 text-muted">Tổng giá trị đơn hàng:</span>
-                                            <span className="fw-bold fs-5 text-muted text-decoration-line-through">{formatMoney(totalAmount)}</span>
+                                        <div className="bg-light p-3 rounded mb-3 border">
+                                            <div className="d-flex justify-content-between mb-2 text-muted small">
+                                                <span>Tiền hàng có sẵn (100%):</span>
+                                                <span className="fw-bold text-dark">{formatMoney(normalItemsTotal)}</span>
+                                            </div>
+                                            <div className="d-flex justify-content-between mb-2 text-muted small">
+                                                <span>Tiền hàng Pre-order (Giá gốc):</span>
+                                                <span>{formatMoney(preorderItemsTotal)}</span>
+                                            </div>
+                                            <div className="d-flex justify-content-between mb-2 text-muted small border-bottom pb-2">
+                                                <span>Tiền cọc Pre-order (50%):</span>
+                                                <span className="fw-bold text-dark">{formatMoney(preorderDepositTotal)}</span>
+                                            </div>
+                                            <div className="d-flex justify-content-between mt-2 text-warning-emphasis small fw-bold">
+                                                <span>* Số tiền còn nợ (Thanh toán khi hàng về):</span>
+                                                <span>{formatMoney(remainingBalance)}</span>
+                                            </div>
                                         </div>
+
                                         <div className="d-flex justify-content-between mb-4 align-items-center bg-danger bg-opacity-10 p-3 rounded border border-danger">
-                                            <span className="fw-bold fs-5 text-danger">{t('checkout.totalDeposit', 'CẦN THANH TOÁN (CỌC):')}</span>
+                                            <div>
+                                                <div className="fw-bold fs-5 text-danger">{t('checkout.totalDeposit', 'CẦN THANH TOÁN BÂY GIỜ:')}</div>
+                                                <div className="small text-danger opacity-75">Bao gồm tiền hàng sẵn và cọc Pre-order</div>
+                                            </div>
                                             <span className="text-danger fw-bold fs-3">{formatMoney(finalAmountToPay)}</span>
                                         </div>
                                     </>
                                 ) : (
-                                    /* Nếu là đơn thường */
+                                    /* Nếu là đơn thường HOẶC chọn thanh toán toàn bộ (FULL) */
                                     <div className="d-flex justify-content-between mb-4 align-items-center">
                                         <span className="fw-bold fs-5">{t('checkout.total', 'TỔNG THANH TOÁN:')}</span>
-                                        <span className="text-danger fw-bold fs-3">{formatMoney(finalAmountToPay )}</span>
+                                        <span className="text-danger fw-bold fs-3">{formatMoney(finalAmountToPay)}</span>
                                     </div>
                                 )}
-                                
-                                {/* <div className="d-flex justify-content-between mb-4 align-items-center">
-                                    <span className="fw-bold fs-5">{t('checkout.total', 'TỔNG THANH TOÁN:')}</span>
-                                    <span className="text-danger fw-bold fs-3">{formatMoney(totalAmount)}</span>
-                                </div> */}
 
                                 <Button 
                                     variant="primary" 
@@ -439,7 +492,7 @@ const CheckoutPage = () => {
                 </Row>
             </Form>
 
-            {/* ĐỊA CHỈ GIAO HÀNG */}
+            {/* MODAL CHỌN ĐỊA CHỈ GIAO HÀNG */}
             <Modal show={showAddressModal} onHide={() => setShowAddressModal(false)} centered scrollable>
                 <Modal.Header closeButton>
                     <Modal.Title className="fw-bold">{t('checkout.selectAddressTitle', 'Chọn địa chỉ giao hàng')}</Modal.Title>

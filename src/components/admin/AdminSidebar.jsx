@@ -20,7 +20,7 @@ const AdminSidebar = () => {
                         className={`nav-link text-white ${isActive('/admin/dashboard') ? 'active bg-primary' : ''}`}
                     >
                         <i className="bi bi-speedometer2 me-2"></i>
-                        Thống kê (Dashboard)
+                        Thống kê
                     </Link>
                 </Nav.Item>
                 
@@ -100,7 +100,7 @@ const AdminSidebar = () => {
                         className={`nav-link text-white ${isActive('/admin/blogs/create') ? 'active bg-primary' : ''}`}
                     >
                         <i className="bi bi-pen-fill me-2 text-info"></i>
-                        Viết Blog (AI)
+                        Viết Blog có AI hỗ trợ
                     </Link>
                 </Nav.Item>
             </Nav>

@@ -110,9 +110,14 @@ const ProductDetailPage = () => {
 
     const handleBuyNow = async () => {
         if (!user) { 
+            toast.warning(t('product.loginRequired', 'Vui lòng đăng nhập để mua hàng!'));
             navigate('/login'); 
             return; 
         }
+
+        const isProductPreorder = product.isPreorder || product.is_preorder || product.status === 'PRE_ORDER';
+        
+        const deposit = product.depositAmount || product.deposit_amount || (product.price_vnd * 0.5);
 
         const buyNowItem = {
             productId: product.id,
@@ -120,7 +125,8 @@ const ProductDetailPage = () => {
             price: product.price_vnd,
             thumbnail: mainImage || product.thumbnail,
             quantity: parseInt(quantity),
-            isPreorder: product.is_preorder 
+            isPreorder: isProductPreorder, 
+            depositAmount: deposit 
         };
 
         try {
@@ -133,7 +139,7 @@ const ProductDetailPage = () => {
 
         } catch (error) {
             console.error("Lỗi khi xử lý Mua ngay:", error);
-            alert("Không thể thêm vào giỏ hàng, vui lòng thử lại!");
+            toast.error("Không thể chuyển đến trang thanh toán, vui lòng thử lại!");
         }
     };
 

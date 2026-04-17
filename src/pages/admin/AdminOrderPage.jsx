@@ -7,20 +7,20 @@ import AdminLayout from '../../components/admin/AdminLayout';
 const AdminOrderPage = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
 
     useEffect(() => {
         fetchOrders();
-    }, []);
+    }, [currentPage]);
 
-    const fetchOrders = async () => {
+    const fetchOrders = async (pageIndex = 0) => {
         try {
-            const res = await api.get('/admin/orders');
+            setLoading(true);
+            const res = await api.get(`/admin/orders?page=${pageIndex}&size=10`);
             
-            const dataList = res.data.content || res.data || [];
-            
-            
-            const sortedData = [...dataList].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-            setOrders(sortedData);
+            setOrders(res.data.content); 
+            setTotalPages(res.data.totalPages); 
         } catch (error) {
             console.error("Lỗi tải đơn hàng:", error);
         } finally {
@@ -179,9 +179,32 @@ const AdminOrderPage = () => {
                         )}
                     </tbody>
                 </Table>
+                    {/* Thanh Phân Trang */}
+                    {totalPages > 1 && (
+                        <div className="d-flex justify-content-center mt-4">
+                            <button 
+                                className="btn btn-outline-secondary me-2" 
+                                disabled={currentPage === 0}
+                                onClick={() => setCurrentPage(prev => prev - 1)}
+                            >
+                                &laquo; Trang trước
+                            </button>
+                            <span className="align-self-center fw-bold mx-3">
+                                Trang {currentPage + 1} / {totalPages}
+                            </span>
+                            <button 
+                                className="btn btn-outline-secondary ms-2" 
+                                disabled={currentPage >= totalPages - 1}
+                                onClick={() => setCurrentPage(prev => prev + 1)}
+                            >
+                                Trang sau &raquo;
+                            </button>
+                        </div>
+                    )}
             </Container>
         </AdminLayout>
     );
+    
 };
 
 export default AdminOrderPage;

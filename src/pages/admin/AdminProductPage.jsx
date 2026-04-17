@@ -9,11 +9,11 @@ const AdminProductPage = () => {
     const [showModal, setShowModal] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null); 
     
+    
     const [manufacturers, setManufacturers] = useState([]);
     const [seriesList, setSeriesList] = useState([]);
     const [categories, setCategories] = useState([]);
 
-    // State cho bộ lọc và tìm kiếm
     const [searchTerm, setSearchTerm] = useState('');
     const [filterCategory, setFilterCategory] = useState('');
     const [filterManufacturer, setFilterManufacturer] = useState('');
@@ -58,7 +58,6 @@ const AdminProductPage = () => {
         }
     };
 
-    // Logic lọc sản phẩm dựa trên các tiêu chí
     const filteredProducts = products.filter(product => {
         const matchSearch = (product.name?.toLowerCase().includes(searchTerm.toLowerCase()) || '') ||
                             (product.sku?.toLowerCase().includes(searchTerm.toLowerCase()) || '');
@@ -72,33 +71,59 @@ const AdminProductPage = () => {
     const handleShowModal = (product = null) => {
         if (product) {
             setEditingProduct(product);
+
+            const safeCategoryId = product.category?.id?.toString() || product.categoryId?.toString() || '';
+            const safeManufacturerId = product.manufacturer?.id?.toString() || product.manufacturerId?.toString() || '';
+            const safeSeriesId = product.series?.id?.toString() || product.seriesId?.toString() || '';
+
+            let nameVn = '', descVn = '', nameJp = '', descJp = '';
+
+            if (Array.isArray(product.translations)) {
+                const viTrans = product.translations.find(t => t.id?.languageCode === 'vi' || t.languageCode === 'vi');
+                const jaTrans = product.translations.find(t => t.id?.languageCode === 'ja' || t.languageCode === 'ja');
+                
+                nameVn = viTrans?.name || product.name || '';
+                descVn = viTrans?.description || product.description || '';
+                nameJp = jaTrans?.name || '';
+                descJp = jaTrans?.description || '';
+            } else if (product.translations && typeof product.translations === 'object') {
+                nameVn = product.translations?.vi?.name || product.name || '';
+                descVn = product.translations?.vi?.description || product.description || '';
+                nameJp = product.translations?.ja?.name || '';
+                descJp = product.translations?.ja?.description || '';
+            } else {
+                nameVn = product.name || '';
+                descVn = product.description || '';
+            }
+
             setFormData({
                 id: product.id, 
                 sku: product.sku || '',
-                priceJpy: product.price_jpy || 0,
-                priceVnd: product.price_vnd || 0,
-                stockQuantity: product.stock_quantity || 0,
-                manufacturerId: product.manufacturer?.id || '',
-                seriesId: product.series?.id || '',
-                categoryId: product.category?.id || '',
-                releaseDate: product.release_date || '',
+                // Bao luôn cả 2 chuẩn naming (camelCase và snake_case)
+                priceJpy: product.price_jpy || product.priceJpy || 0,
+                priceVnd: product.price_vnd || product.priceVnd || 0,
+                stockQuantity: product.stock_quantity || product.stockQuantity || 0,
                 
+                categoryId: safeCategoryId,
+                manufacturerId: safeManufacturerId,
+                seriesId: safeSeriesId,
                 
+                releaseDate: product.release_date || product.releaseDate || '',
                 status: product.status || 'IN_STOCK', 
-                conditionRank: product.condition_rank || 'NEW',
+                conditionRank: product.condition_rank || product.conditionRank || 'NEW',
                 
                 files: [], 
-                nameVi: product.translations?.vi?.name || product.name || '', 
-                descVi: product.translations?.vi?.description || product.description || '',
-                nameJa: product.translations?.ja?.name || '', 
-                descJa: product.translations?.ja?.description || ''
+                nameVi: nameVn, 
+                descVi: descVn,
+                nameJa: nameJp, 
+                descJa: descJp
             });
         } else {
             setEditingProduct(null);
             setFormData({
                 id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 10,
                 manufacturerId: '', seriesId: '', categoryId: '',
-                status: 'IN_STOCK', conditionRank: 'NEW', 
+                status: 'IN_STOCK', conditionRank: 'NEW', releaseDate: '',
                 files: [], nameVi: '', descVi: '', nameJa: '', descJa: ''
             });
         }
@@ -190,7 +215,6 @@ const AdminProductPage = () => {
                     </Button>
                 </div>
 
-                {/* KHỐI TÌM KIẾM VÀ LỌC SẢN PHẨM */}
                 <div className="bg-white p-3 rounded shadow-sm mb-4 border">
                     <Row className="g-3">
                         <Col md={5}>
@@ -227,54 +251,57 @@ const AdminProductPage = () => {
 
                 <div className="bg-white rounded shadow-sm border overflow-hidden">
                     <Table hover responsive className="mb-0 align-middle">
-                        <thead className="bg-light text-secondary">
+                        <thead className="bg-light text-secondary text-nowrap">
                             <tr>
-                                <th className="py-3 px-4">ID</th>
-                                <th>Hình ảnh</th>
-                                <th>Tên sản phẩm & SKU</th>
-                                <th>Giá bán</th>
-                                <th className="text-center">Tồn kho</th>
-                                <th className="text-center">Hành động</th>
+                                <th className="text-center py-3" style={{ width: '5%' }}>ID</th>
+                                
+                                <th className="text-center" style={{ width: '10%' }}>Hình ảnh</th>
+                                
+                                <th className="text-start" style={{ width: '40%' }}>Tên sản phẩm & SKU</th>
+                                
+                                <th className="text-end" style={{ width: '15%' }}>Giá bán VND</th>
+                                
+                                <th className="text-center" style={{ width: '10%' }}>Tồn kho</th>
+                                
+                                <th className="text-center" style={{ width: '20%' }}>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filteredProducts.length > 0 ? (
                                 filteredProducts.map(p => (
                                     <tr key={p.id}>
-                                        <td className="px-4 fw-bold text-muted">#{p.id}</td>
-                                        <td>
+                                        <td className="text-center px-2 fw-bold text-muted align-middle">#{p.id}</td>
+                                        
+                                        <td className="text-center align-middle">
                                             <Image src={p.thumbnail || "https://placehold.co/50x50"} style={{width: '60px', height: '60px', objectFit: 'cover'}} className="rounded border" />
                                         </td>
-                                        <td style={{ maxWidth: '300px' }}>
-                                            <div 
-                                                className="fw-bold text-dark text-truncate" 
-                                                title={p.name}
-                                            >
-                                                
+                                        
+                                        <td className="text-start align-middle" style={{ maxWidth: '300px' }}>
+                                            <div className="fw-bold text-dark text-truncate" title={p.name}>
                                                 {p.isDeleted && <Badge bg="danger" className="ms-2">ĐÃ ẨN</Badge>}
                                                 {p.name}
                                             </div>
-                                            <Badge bg="light" text="dark" className="border mt-1">
-                                                {p.sku}
-                                            </Badge>
+                                            <Badge bg="light" text="dark" className="border mt-1">{p.sku}</Badge>
                                         </td>
-                                        <td className="fw-bold text-danger">{(p.price_vnd || 0).toLocaleString()} đ</td>
-                                        <td className="text-center">
+                                        
+                                        <td className="text-end fw-bold text-danger align-middle">
+                                            {(p.price_vnd || 0).toLocaleString('vi-VN')}
+                                        </td>
+                                        
+                                        <td className="text-center align-middle">
                                             {p.stock_quantity > 0 
-                                                ? <Badge bg="success" className="px-3 py-2 rounded-pill">{p.stock_quantity}</Badge> 
-                                                : <Badge bg="secondary" className="px-3 py-2 rounded-pill">Hết hàng</Badge>}
+                                                ? <Badge bg="success" className="px-3 py-2 rounded-pill">{(p.stock_quantity).toLocaleString('vi-VN')}</Badge> 
+                                                : <Badge bg="secondary" className="px-3 py-2 rounded-pill">Hết</Badge>}
                                         </td>
-                                        <td className="text-center">
+                                        
+                                        <td className="text-center align-middle">
                                             <Button variant="outline-primary" size="sm" className="me-2 fw-bold px-3" onClick={() => handleShowModal(p)}>Sửa</Button>
                                             {p.isDeleted ? (
                                                 <Button variant="success" size="sm" className="fw-bold" onClick={() => handleRestore(p.id)}>
                                                     <i className="bi bi-arrow-counterclockwise"></i> Hiện
                                                 </Button>
                                             ) : (
-                                                // Nếu chưa xóa -> Hiện nút Xóa (Ẩn)
-                                                <Button variant="outline-danger" size="sm" className="fw-bold" onClick={() => handleDelete(p.id)}>
-                                                    Ẩn
-                                                </Button>
+                                                <Button variant="outline-danger" size="sm" className="fw-bold px-3" onClick={() => handleDelete(p.id)}>Ẩn</Button>
                                             )}
                                         </td>
                                     </tr>

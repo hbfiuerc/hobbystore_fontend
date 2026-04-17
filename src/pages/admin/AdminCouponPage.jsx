@@ -97,31 +97,53 @@ const AdminCouponPage = () => {
 
             <Card className="shadow-sm border-0">
                 <Table responsive hover className="mb-0 align-middle">
-                    <thead className="table-light">
+                    <thead className="table-light text-secondary text-nowrap">
                         <tr>
-                            <th>Mã CODE</th>
-                            <th>Kiểu giảm</th>
-                            <th>Mức giảm</th>
-                            <th>Đơn tối thiểu</th>
-                            <th>Đã dùng / Giới hạn</th>
-                            <th>Hành động</th>
+                            {/* Chia % để khóa cứng chiều rộng các cột */}
+                            <th className="text-center py-3" style={{ width: '15%' }}>Mã CODE</th>
+                            <th className="text-center" style={{ width: '15%' }}>Kiểu giảm</th>
+                            <th className="text-end" style={{ width: '15%' }}>Mức giảm</th>
+                            <th className="text-end" style={{ width: '20%' }}>Đơn tối thiểu</th>
+                            <th className="text-center" style={{ width: '15%' }}>Đã dùng / Giới hạn</th>
+                            <th className="text-center" style={{ width: '20%' }}>Hành động</th>
                         </tr>
                     </thead>
                     <tbody>
                         {coupons.map((c) => (
                             <tr key={c.id}>
-                                <td><Badge bg="success" className="fs-6">{c.code}</Badge></td>
-                                <td>{c.discountType === 'FIXED' ? 'Tiền mặt' : 'Phần trăm (%)'}</td>
-                                <td>
+                                <td className="text-center align-middle">
+                                    <Badge bg="success" className="fs-6 px-3 py-2">{c.code}</Badge>
+                                </td>
+                                
+                                <td className="text-center align-middle fw-bold text-muted">
+                                    {c.discountType === 'FIXED' ? 'Tiền mặt' : 'Phần trăm'}
+                                </td>
+                                
+                                <td className="text-end align-middle fw-bold text-danger">
                                     {c.discountType === 'FIXED' 
-                                        ? `${c.discountValue.toLocaleString()} đ` 
+                                        ? `${(c.discountValue || 0).toLocaleString('vi-VN')} đ` 
                                         : `${c.discountValue}%`}
                                 </td>
-                                <td>{c.minOrderValue ? `${c.minOrderValue.toLocaleString()} đ` : 'Không có'}</td>
-                                <td>{c.usedCount} / {c.usageLimit || '∞'}</td>
-                                <td>
-                                    <Button variant="outline-primary" size="sm" className="me-2" onClick={() => handleShowModal(c)}>Sửa</Button>
-                                    <Button variant="outline-danger" size="sm" onClick={() => handleDelete(c.id)}>Xóa</Button>
+                                
+                                <td className="text-end align-middle fw-bold text-primary">
+                                    {c.minOrderValue 
+                                        ? `${(c.minOrderValue).toLocaleString('vi-VN')} đ` 
+                                        : <span className="text-muted fw-normal fst-italic">Không yêu cầu</span>}
+                                </td>
+                                
+                                <td className="text-center align-middle">
+                                    <Badge bg="info" text="dark" className="px-3 py-2 rounded-pill border">
+                                        {c.usedCount || 0} / {c.usageLimit || '∞'}
+                                    </Badge>
+                                </td>
+                                
+                                <td className="text-center align-middle">
+                                    <Button variant="outline-primary" size="sm" className="me-2 fw-bold px-3" onClick={() => handleShowModal(c)}>
+                                        Sửa
+                                    </Button>
+                                    <Button variant="outline-danger" size="sm" className="fw-bold px-3" onClick={() => handleDelete(c.id)}>
+                                        Xóa
+                                    </Button>
                                 </td>
                             </tr>
                         ))}
