@@ -32,19 +32,24 @@ const Chatbot = () => {
         if (!input.trim()) return;
 
         const userMsg = input.trim();
+        
+        const currentHistory = [...messages]; 
+
         setMessages(prev => [...prev, { sender: 'user', text: userMsg }]);
         setInput('');
         setIsTyping(true); 
 
         try {
-            const response = await api.post('/chat', { message: userMsg });
+            const response = await api.post('/chat', { 
+                message: userMsg,
+                history: currentHistory 
+            });
             
             const botReply = response.data.reply;
-            
             setMessages(prev => [...prev, { sender: 'bot', text: botReply }]);
         } catch (error) {
             console.error("Lỗi gọi Chatbot API:", error);
-            setMessages(prev => [...prev, { sender: 'bot', text: 'Gomen nasai! 🙇‍♀️ Mình đang bị lỗi kết nối với máy chủ, bạn thông cảm thử lại sau nhé!' }]);
+            setMessages(prev => [...prev, { sender: 'bot', text: 'Gomen nasai! Mình đang bị lỗi kết nối với máy chủ, bạn thông cảm thử lại sau nhé!' }]);
         } finally {
             setIsTyping(false); 
         }
