@@ -15,9 +15,30 @@ const Header = () => {
     const [cartCount, setCartCount] = useState(0);
     const [catalog, setCatalog] = useState({ categories: [], manufacturers: [], series: [] });
 
+    const checkIsAdminOrStaff = (userObj) => {
+        if (!userObj) return false;
+        const rolesData = userObj.roles || userObj.authorities || userObj.role || [];
+
+        if (typeof rolesData === 'string') {
+            return rolesData.includes('ADMIN') || rolesData.includes('STAFF');
+        }
+
+        if (Array.isArray(rolesData)) {
+            return rolesData.some(r => {
+                if (typeof r === 'string') return r.includes('ADMIN') || r.includes('STAFF');
+                if (typeof r === 'object' && r !== null) {
+                    const roleName = r.name || r.authority || r.roleName || '';
+                    return roleName.includes('ADMIN') || roleName.includes('STAFF');
+                }
+                return false;
+            });
+        }
+        return false;
+    };
+
+    const isAdminOrStaff = checkIsAdminOrStaff(user);
 
     useEffect(() => {
-        
         const fetchMenuData = async () => {
             try {
                 const response = await api.get('/catalog/menu');
@@ -28,7 +49,6 @@ const Header = () => {
         };
         fetchMenuData();
 
-        
         const fetchCartCount = async () => {
             if (!user) {
                 setCartCount(0);
@@ -36,7 +56,6 @@ const Header = () => {
             }
             try {
                 const response = await api.get('/cart');
-                // Tính tổng quantity của tất cả các dòng trong giỏ
                 const total = response.data.reduce((sum, item) => sum + (item.quantity || 1), 0);
                 setCartCount(total);
             } catch (error) {
@@ -45,13 +64,9 @@ const Header = () => {
             }
         };
 
-        
         fetchCartCount();
-
-        
         window.addEventListener('cartUpdated', fetchCartCount);
 
-        
         return () => {
             window.removeEventListener('cartUpdated', fetchCartCount);
         };
@@ -121,7 +136,8 @@ const Header = () => {
                             <NavDropdown.Item as={Link} to="/my-orders">{t('header.history', 'Lịch sử đơn hàng')}</NavDropdown.Item>
                             <NavDropdown.Item as={Link} to="/my-addresses">{t('header.addresses', 'Sổ địa chỉ')} 📍</NavDropdown.Item>
                             <NavDropdown.Divider />
-                            {user.roles?.includes('ROLE_ADMIN') && (
+                            
+                            {isAdminOrStaff && (
                                 <>
                                     <NavDropdown.Item as={Link} to="/admin/dashboard" className="fw-bold text-primary">
                                         ⚡ {t('header.admin', 'Trang Quản Trị')}
@@ -129,6 +145,7 @@ const Header = () => {
                                     <NavDropdown.Divider />
                                 </>
                             )}
+
                             <NavDropdown.Item onClick={logout} className="text-danger">
                                 {t('header.logout', 'Đăng xuất')}
                             </NavDropdown.Item>

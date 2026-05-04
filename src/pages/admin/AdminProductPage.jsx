@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Container, Table, Button, Modal, Form, Row, Col, Image, Badge, InputGroup } from 'react-bootstrap';
+import { Container, Table, Button, Modal, Form, Row, Col, Image, Badge, InputGroup, Pagination, Spinner } from 'react-bootstrap';
 import api from '../../services/api';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { Link } from 'react-router-dom';
 
 const AdminProductPage = () => {
     const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null); 
-    
     
     const [manufacturers, setManufacturers] = useState([]);
     const [seriesList, setSeriesList] = useState([]);
@@ -17,6 +17,10 @@ const AdminProductPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterCategory, setFilterCategory] = useState('');
     const [filterManufacturer, setFilterManufacturer] = useState('');
+    
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [fetchTrigger, setFetchTrigger] = useState(0); 
 
     const [formData, setFormData] = useState({
         id: null, sku: '', priceJpy: 0, priceVnd: 0, stockQuantity: 0,
@@ -26,22 +30,12 @@ const AdminProductPage = () => {
     });
 
     useEffect(() => {
-        fetchProducts();
         fetchDropdownData(); 
     }, []);
 
-    const fetchProducts = async () => {
-        try {
-            const res = await api.get('/admin/products/all?lang=vi');
-            if (res.data && res.data.content) {
-                setProducts(res.data.content || res.data);
-            } else {
-                setProducts(res.data || []);
-            }
-        } catch (error) {
-            console.error("Lỗi tải sản phẩm:", error);
-        }
-    };
+    useEffect(() => {
+        fetchProducts();
+    }, [currentPage, fetchTrigger]);
 
     const fetchDropdownData = async () => {
         try {
@@ -58,39 +52,58 @@ const AdminProductPage = () => {
         }
     };
 
-    const filteredProducts = products.filter(product => {
-        const matchSearch = (product.name?.toLowerCase().includes(searchTerm.toLowerCase()) || '') ||
-                            (product.sku?.toLowerCase().includes(searchTerm.toLowerCase()) || '');
-        
-        const matchCategory = filterCategory ? product.category?.id?.toString() === filterCategory : true;
-        const matchManufacturer = filterManufacturer ? product.manufacturer?.id?.toString() === filterManufacturer : true;
-        
-        return matchSearch && matchCategory && matchManufacturer;
-    });
+    const fetchProducts = async () => {
+        try {
+            setLoading(true);
+            let url = `/admin/products/all?page=${currentPage}&size=10`;
+            if (searchTerm) url += `&keyword=${encodeURIComponent(searchTerm.trim())}`;
+            if (filterCategory) url += `&categoryId=${filterCategory}`;
+            if (filterManufacturer) url += `&manufacturerId=${filterManufacturer}`;
+
+            const res = await api.get(url);
+            
+            if (res.data && res.data.content) {
+                setProducts(res.data.content);
+                setTotalPages(res.data.totalPages);
+            } else {
+                setProducts([]);
+                setTotalPages(0);
+            }
+        } catch (error) {
+            console.error("Lỗi tải sản phẩm:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleApplyFilter = () => {
+        setCurrentPage(0); 
+        setFetchTrigger(prev => prev + 1); 
+    };
+
+    const handleClearFilter = () => {
+        setSearchTerm('');
+        setFilterCategory('');
+        setFilterManufacturer('');
+        setCurrentPage(0);
+        setFetchTrigger(prev => prev + 1);
+    };
 
     const handleShowModal = (product = null) => {
         if (product) {
             setEditingProduct(product);
-
             const safeCategoryId = product.category?.id?.toString() || product.categoryId?.toString() || '';
             const safeManufacturerId = product.manufacturer?.id?.toString() || product.manufacturerId?.toString() || '';
             const safeSeriesId = product.series?.id?.toString() || product.seriesId?.toString() || '';
 
             let nameVn = '', descVn = '', nameJp = '', descJp = '';
-
             if (Array.isArray(product.translations)) {
                 const viTrans = product.translations.find(t => t.id?.languageCode === 'vi' || t.languageCode === 'vi');
                 const jaTrans = product.translations.find(t => t.id?.languageCode === 'ja' || t.languageCode === 'ja');
-                
                 nameVn = viTrans?.name || product.name || '';
                 descVn = viTrans?.description || product.description || '';
                 nameJp = jaTrans?.name || '';
                 descJp = jaTrans?.description || '';
-            } else if (product.translations && typeof product.translations === 'object') {
-                nameVn = product.translations?.vi?.name || product.name || '';
-                descVn = product.translations?.vi?.description || product.description || '';
-                nameJp = product.translations?.ja?.name || '';
-                descJp = product.translations?.ja?.description || '';
             } else {
                 nameVn = product.name || '';
                 descVn = product.description || '';
@@ -99,24 +112,17 @@ const AdminProductPage = () => {
             setFormData({
                 id: product.id, 
                 sku: product.sku || '',
-                // Bao luôn cả 2 chuẩn naming (camelCase và snake_case)
                 priceJpy: product.price_jpy || product.priceJpy || 0,
                 priceVnd: product.price_vnd || product.priceVnd || 0,
                 stockQuantity: product.stock_quantity || product.stockQuantity || 0,
-                
                 categoryId: safeCategoryId,
                 manufacturerId: safeManufacturerId,
                 seriesId: safeSeriesId,
-                
                 releaseDate: product.release_date || product.releaseDate || '',
                 status: product.status || 'IN_STOCK', 
                 conditionRank: product.condition_rank || product.conditionRank || 'NEW',
-                
                 files: [], 
-                nameVi: nameVn, 
-                descVi: descVn,
-                nameJa: nameJp, 
-                descJa: descJp
+                nameVi: nameVn, descVi: descVn, nameJa: nameJp, descJa: descJp
             });
         } else {
             setEditingProduct(null);
@@ -132,7 +138,6 @@ const AdminProductPage = () => {
 
     const handleSave = async () => {
         const data = new FormData();
-        
         if (formData.id) data.append('id', formData.id);
         data.append('sku', formData.sku);
         data.append('priceJpy', formData.priceJpy);
@@ -142,7 +147,6 @@ const AdminProductPage = () => {
         if (formData.manufacturerId) data.append('manufacturerId', formData.manufacturerId);
         if (formData.seriesId) data.append('seriesId', formData.seriesId);
         if (formData.categoryId) data.append('categoryId', formData.categoryId);
-        
         
         if (formData.status) data.append('status', formData.status);
         if (formData.conditionRank) data.append('conditionRank', formData.conditionRank);
@@ -171,7 +175,7 @@ const AdminProductPage = () => {
     };
 
     const handleDelete = async (id) => {
-        if (window.confirm("Bạn có chắc chắn muốn ẨN sản phẩm này? (Sản phẩm sẽ không hiển thị với khách hàng nhưng vẫn lưu trong kho)")) {
+        if (window.confirm("Bạn có chắc chắn muốn ẨN sản phẩm này?")) {
             try {
                 await api.delete(`/admin/products/${id}`);
                 alert("Đã ẩn sản phẩm thành công!");
@@ -199,6 +203,40 @@ const AdminProductPage = () => {
         setFormData({ ...formData, priceJpy: jpy, priceVnd: jpy * 200 });
     };
 
+    const renderPaginationItems = () => {
+        let items = [];
+        for (let number = 0; number < totalPages; number++) {
+            if (number === 0 || number === totalPages - 1 || (number >= currentPage - 1 && number <= currentPage + 1)) {
+                items.push(
+                    <Pagination.Item key={number} active={number === currentPage} onClick={() => setCurrentPage(number)}>
+                        {number + 1}
+                    </Pagination.Item>
+                );
+            } else if (number === currentPage - 2 || number === currentPage + 2) {
+                items.push(<Pagination.Ellipsis key={`ellipsis-${number}`} disabled />);
+            }
+        }
+        return items;
+    };
+
+    const getDisplayImage = (p) => {
+        if (p.thumbnail) return p.thumbnail; 
+        if (p.images && Array.isArray(p.images) && p.images.length > 0) {
+            const thumb = p.images.find(img => img.isThumbnail);
+            return thumb ? thumb.imageUrl : p.images[0].imageUrl;
+        }
+        return "https://placehold.co/50x50"; 
+    };
+
+    const getDisplayName = (p) => {
+        if (p.name) return p.name; 
+        if (p.translations && Array.isArray(p.translations)) {
+            const viTrans = p.translations.find(t => t.languageCode === 'vi' || t.id?.languageCode === 'vi');
+            return viTrans ? viTrans.name : (p.translations[0]?.name || 'Đang cập nhật');
+        }
+        return 'Chưa có tên';
+    };
+
     return (
         <AdminLayout>
             <Container fluid className="py-4">
@@ -215,15 +253,17 @@ const AdminProductPage = () => {
                     </Button>
                 </div>
 
+                {/* BỘ LỌC TÌM KIẾM */}
                 <div className="bg-white p-3 rounded shadow-sm mb-4 border">
                     <Row className="g-3">
-                        <Col md={5}>
+                        <Col md={4}>
                             <InputGroup>
                                 <InputGroup.Text className="bg-light"><i className="bi bi-search"></i> 🔍</InputGroup.Text>
                                 <Form.Control 
                                     placeholder="Tìm theo Tên hoặc Mã SKU..." 
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleApplyFilter()}
                                 />
                             </InputGroup>
                         </Col>
@@ -239,61 +279,59 @@ const AdminProductPage = () => {
                                 {manufacturers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                             </Form.Select>
                         </Col>
-                        <Col md={1} className="d-grid">
-                            <Button variant="outline-secondary" onClick={() => {
-                                setSearchTerm(''); setFilterCategory(''); setFilterManufacturer('');
-                            }}>
+                        <Col md={2} className="d-flex gap-2">
+                            <Button variant="primary" className="flex-grow-1 fw-bold" onClick={handleApplyFilter}>
+                                Lọc
+                            </Button>
+                            <Button variant="outline-secondary" onClick={handleClearFilter}>
                                 Xóa
                             </Button>
                         </Col>
                     </Row>
                 </div>
 
+                {/* BẢNG DỮ LIỆU */}
                 <div className="bg-white rounded shadow-sm border overflow-hidden">
                     <Table hover responsive className="mb-0 align-middle">
                         <thead className="bg-light text-secondary text-nowrap">
                             <tr>
                                 <th className="text-center py-3" style={{ width: '5%' }}>ID</th>
-                                
                                 <th className="text-center" style={{ width: '10%' }}>Hình ảnh</th>
-                                
                                 <th className="text-start" style={{ width: '40%' }}>Tên sản phẩm & SKU</th>
-                                
                                 <th className="text-end" style={{ width: '15%' }}>Giá bán VND</th>
-                                
                                 <th className="text-center" style={{ width: '10%' }}>Tồn kho</th>
-                                
                                 <th className="text-center" style={{ width: '20%' }}>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredProducts.length > 0 ? (
-                                filteredProducts.map(p => (
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="6" className="text-center py-5">
+                                        <Spinner animation="border" variant="primary" />
+                                    </td>
+                                </tr>
+                            ) : products.length > 0 ? (
+                                products.map(p => (
                                     <tr key={p.id}>
                                         <td className="text-center px-2 fw-bold text-muted align-middle">#{p.id}</td>
-                                        
                                         <td className="text-center align-middle">
-                                            <Image src={p.thumbnail || "https://placehold.co/50x50"} style={{width: '60px', height: '60px', objectFit: 'cover'}} className="rounded border" />
+                                            <Image src={getDisplayImage(p)} style={{width: '60px', height: '60px', objectFit: 'cover'}} className="rounded border" />
                                         </td>
-                                        
                                         <td className="text-start align-middle" style={{ maxWidth: '300px' }}>
-                                            <div className="fw-bold text-dark text-truncate" title={p.name}>
+                                            <div className="fw-bold text-dark text-truncate" title={getDisplayName(p)}>
                                                 {p.isDeleted && <Badge bg="danger" className="ms-2">ĐÃ ẨN</Badge>}
-                                                {p.name}
+                                                {getDisplayName(p)}
                                             </div>
                                             <Badge bg="light" text="dark" className="border mt-1">{p.sku}</Badge>
                                         </td>
-                                        
                                         <td className="text-end fw-bold text-danger align-middle">
-                                            {(p.price_vnd || 0).toLocaleString('vi-VN')}
+                                            {(p.price_vnd || p.priceVnd || 0).toLocaleString('vi-VN')}
                                         </td>
-                                        
                                         <td className="text-center align-middle">
-                                            {p.stock_quantity > 0 
-                                                ? <Badge bg="success" className="px-3 py-2 rounded-pill">{(p.stock_quantity).toLocaleString('vi-VN')}</Badge> 
+                                            {(p.stock_quantity || p.stockQuantity) > 0 
+                                                ? <Badge bg="success" className="px-3 py-2 rounded-pill">{((p.stock_quantity || p.stockQuantity)).toLocaleString('vi-VN')}</Badge> 
                                                 : <Badge bg="secondary" className="px-3 py-2 rounded-pill">Hết</Badge>}
                                         </td>
-                                        
                                         <td className="text-center align-middle">
                                             <Button variant="outline-primary" size="sm" className="me-2 fw-bold px-3" onClick={() => handleShowModal(p)}>Sửa</Button>
                                             {p.isDeleted ? (
@@ -317,8 +355,30 @@ const AdminProductPage = () => {
                     </Table>
                 </div>
 
-                
+                {/* THANH PHÂN TRANG (Backend Driven) */}
+                {totalPages > 1 && (
+                    <div className="d-flex justify-content-center mt-4">
+                        <Pagination>
+                            <Pagination.Prev 
+                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 0))} 
+                                disabled={currentPage === 0} 
+                            >
+                                Trang trước
+                            </Pagination.Prev>
+                            {renderPaginationItems()}
+                            <Pagination.Next 
+                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages - 1))} 
+                                disabled={currentPage >= totalPages - 1} 
+                            >
+                                Trang sau
+                            </Pagination.Next>
+                        </Pagination>
+                    </div>
+                )}
+
+                {/* --- MODAL THÊM/SỬA (Giữ nguyên không đổi) --- */}
                 <Modal show={showModal} onHide={() => setShowModal(false)} size="xl" backdrop="static">
+                    {/* ... (Toàn bộ code bên trong Modal của bạn được giữ nguyên) ... */}
                     <Modal.Header closeButton className="bg-light">
                         <Modal.Title className="fw-bold">
                             {editingProduct ? `Sửa sản phẩm: ${editingProduct.sku}` : "Thêm Sản Phẩm Mới"}
@@ -347,7 +407,6 @@ const AdminProductPage = () => {
                                 </Col>
                             </Row>
 
-                            
                             <div className="p-3 bg-white border border-info rounded mb-4 shadow-sm">
                                 <Row>
                                     <Col md={6}>
@@ -410,7 +469,7 @@ const AdminProductPage = () => {
                                             {seriesList.map(s => <option key={s.id} value={s.id}>{s.slug}</option>)}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={4}>
+                                    <Col md={4} className="mt-3">
                                         <Form.Label className="fw-bold text-secondary">Ngày phát hành (Release Date)</Form.Label>
                                         <Form.Control 
                                             type="date" 

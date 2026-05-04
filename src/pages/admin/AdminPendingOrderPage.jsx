@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Container, Table, Badge, Form, Spinner } from 'react-bootstrap';
+import { useEffect, useState, useMemo } from 'react';
+import { Container, Table, Badge, Form, Spinner, InputGroup, Button, Pagination } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import AdminLayout from '../../components/admin/AdminLayout';
 
 const AdminPendingOrderPage = () => {
-    const [orders, setOrders] = useState([]);
+    const [allOrders, setAllOrders] = useState([]); 
     const [loading, setLoading] = useState(true);
+    
+    const [keyword, setKeyword] = useState('');
+    const [searchInput, setSearchInput] = useState('');
+    const [currentPage, setCurrentPage] = useState(0);
+    const pageSize = 10;
 
     useEffect(() => {
         fetchPendingOrders();
@@ -15,15 +20,33 @@ const AdminPendingOrderPage = () => {
     const fetchPendingOrders = async () => {
         try {
             const res = await api.get('/admin/orders/pending');
-            
             const dataList = res.data.content || res.data || [];          
             const sortedData = [...dataList].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-            setOrders(sortedData);
+            setAllOrders(sortedData);
         } catch (error) {
             console.error("Lỗi tải đơn hàng cần xử lý:", error);
         } finally {
             setLoading(false);
         }
+    };
+
+    const filteredOrders = useMemo(() => {
+        if (!keyword.trim()) return allOrders;
+        const lowerKeyword = keyword.toLowerCase();
+        return allOrders.filter(o => 
+            o.id.toString().includes(lowerKeyword) ||
+            (o.recipientName || o.user?.fullName || '').toLowerCase().includes(lowerKeyword) ||
+            (o.recipientPhone || '').includes(lowerKeyword)
+        );
+    }, [allOrders, keyword]);
+
+    const totalPages = Math.ceil(filteredOrders.length / pageSize);
+    const displayedOrders = filteredOrders.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+
+    const handleSearch = (e) => {
+        e.preventDefault();
+        setKeyword(searchInput);
+        setCurrentPage(0); 
     };
 
     const getStatusBadge = (status) => {
@@ -43,12 +66,10 @@ const AdminPendingOrderPage = () => {
             await api.put(`/admin/orders/${orderId}/status`, { status: newStatus });
             
             if (newStatus === 'COMPLETED' || newStatus === 'CANCELLED') {
-                setOrders(prevOrders => prevOrders.filter(order => order.id !== orderId));
+                setAllOrders(prev => prev.filter(order => order.id !== orderId));
             } else {
-                setOrders(prevOrders => 
-                    prevOrders.map(order => 
-                        order.id === orderId ? { ...order, status: newStatus } : order
-                    )
+                setAllOrders(prev => 
+                    prev.map(order => order.id === orderId ? { ...order, status: newStatus } : order)
                 );
             }
         } catch (error) {
@@ -58,9 +79,7 @@ const AdminPendingOrderPage = () => {
 
     const handlePreviewInvoice = async (orderId) => {
         try {
-            const response = await api.get(`/orders/${orderId}/export-invoice`, {
-                responseType: 'blob' 
-            });
+            const response = await api.get(`/orders/${orderId}/export-invoice`, { responseType: 'blob' });
             const file = new Blob([response.data], { type: 'application/pdf' });
             const fileURL = URL.createObjectURL(file);
             window.open(fileURL, '_blank');
@@ -68,6 +87,22 @@ const AdminPendingOrderPage = () => {
             console.error("Lỗi khi xem hóa đơn:", error);
             alert("Không thể hiển thị hóa đơn lúc này! Vui lòng thử lại sau.");
         }
+    };
+
+    const renderPaginationItems = () => {
+        let items = [];
+        for (let number = 0; number < totalPages; number++) {
+            if (number === 0 || number === totalPages - 1 || (number >= currentPage - 1 && number <= currentPage + 1)) {
+                items.push(
+                    <Pagination.Item key={number} active={number === currentPage} onClick={() => setCurrentPage(number)}>
+                        {number + 1}
+                    </Pagination.Item>
+                );
+            } else if (number === currentPage - 2 || number === currentPage + 2) {
+                items.push(<Pagination.Ellipsis key={`ellipsis-${number}`} disabled />);
+            }
+        }
+        return items;
     };
 
     if (loading) return <AdminLayout><Container className="text-center py-5"><Spinner animation="border" variant="danger" /></Container></AdminLayout>;
@@ -81,13 +116,27 @@ const AdminPendingOrderPage = () => {
                     </Link>
                 </div>
 
-                <div className="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
-                    <div>
-                        <h2 className="mb-1 fw-bold text-danger">⏳ Đơn Hàng Cần Xử Lý</h2>
+                <div className="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3 flex-wrap">
+                    <div className="d-flex align-items-center mb-2 mb-md-0">
+                        <h2 className="mb-0 fw-bold text-danger me-3">⏳ Đơn Hàng Cần Xử Lý</h2>
+                        <Badge bg="danger" className="fs-6 px-3 py-2">
+                            {filteredOrders.length} Đơn chờ
+                        </Badge>
                     </div>
-                    <Badge bg="danger" className="fs-5 px-3 py-2">
-                        {orders.length} Đơn chờ
-                    </Badge>
+
+                    {/* THANH TÌM KIẾM */}
+                    <Form onSubmit={handleSearch} style={{ maxWidth: '350px', width: '100%' }}>
+                        <InputGroup>
+                            <Form.Control
+                                placeholder="Tìm theo Mã, Tên KH, SĐT..."
+                                value={searchInput}
+                                onChange={(e) => setSearchInput(e.target.value)}
+                            />
+                            <Button type="submit" variant="danger">
+                                <i className="bi bi-search"></i> Tìm
+                            </Button>
+                        </InputGroup>
+                    </Form>
                 </div>
 
                 <Table hover responsive className="bg-white shadow-sm align-middle">
@@ -103,7 +152,7 @@ const AdminPendingOrderPage = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {orders.length > 0 ? orders.map(order => (
+                        {displayedOrders.length > 0 ? displayedOrders.map(order => (
                             <tr key={order.id}>
                                 <td className="fw-bold text-danger">#{order.id}</td>
                                 <td>
@@ -146,10 +195,34 @@ const AdminPendingOrderPage = () => {
                                 </td>
                             </tr>
                         )) : (
-                            <tr><td colSpan="7" className="text-center py-5 text-success fw-bold">Tất cả đơn hàng đã được xử lý xong! 🎉</td></tr>
+                            <tr><td colSpan="7" className="text-center py-5 text-success fw-bold">
+                                {keyword ? "Không tìm thấy đơn hàng nào khớp với từ khóa!" : "Tất cả đơn hàng đã được xử lý xong! 🎉"}
+                            </td></tr>
                         )}
                     </tbody>
                 </Table>
+
+                {totalPages > 1 && (
+                    <div className="d-flex justify-content-center mt-4">
+                        <Pagination>
+                            <Pagination.Prev 
+                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 0))} 
+                                disabled={currentPage === 0} 
+                            >
+                                Trang trước
+                            </Pagination.Prev>
+                            
+                            {renderPaginationItems()}
+                            
+                            <Pagination.Next 
+                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages - 1))} 
+                                disabled={currentPage >= totalPages - 1} 
+                            >
+                                Trang sau
+                            </Pagination.Next>
+                        </Pagination>
+                    </div>
+                )}
             </Container>
         </AdminLayout>
     );
