@@ -20,7 +20,6 @@ const ProductCard = ({ product, t }) => {
                     e.currentTarget.classList.remove('shadow');
                 }}
             >
-                {/* Badge Trạng thái */}
                 <div className="position-absolute top-0 start-0 p-2 z-1">
                     {product.status === 'PRE_ORDER' ? (
                         <Badge bg="warning" text="dark" className="px-2 py-1 shadow-sm">PRE-ORDER</Badge>
@@ -33,7 +32,6 @@ const ProductCard = ({ product, t }) => {
                     to={`/products/${product.id}`}
                     className="text-decoration-none text-dark d-flex flex-column h-100"
                 >
-                    {/* Image Box */}
                     <div className="bg-white p-3 text-center d-flex align-items-center justify-content-center" style={{ height: 260 }}>
                         <Card.Img
                             variant="top"
@@ -42,20 +40,19 @@ const ProductCard = ({ product, t }) => {
                         />
                     </div>
 
-                    {/* Card Body */}
                     <Card.Body className="d-flex flex-column border-top bg-white">
                         <Card.Title
                             className="fs-6 fw-bold mb-2"
                             style={{
                                 display: '-webkit-box',
-                                WebkitLineClamp: 2, // Chỉ hiển thị tối đa 2 dòng
+                                WebkitLineClamp: 2, 
                                 WebkitBoxOrient: 'vertical',
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
                                 minHeight: '42px',
                                 lineHeight: '1.4'
                             }}
-                            title={product.name} // Di chuột vào sẽ hiện full tên
+                            title={product.name} 
                         >
                             {product.name}
                         </Card.Title>
@@ -71,7 +68,6 @@ const ProductCard = ({ product, t }) => {
                     </Card.Body>
                 </Link>
 
-                {/* Footer Button */}
                 <Card.Footer className="bg-white border-0 p-3 pt-0">
                     <Link to={`/products/${product.id}`} className="btn btn-outline-danger w-100 fw-bold">
                         <i className="bi bi-cart-plus me-2"></i>
@@ -97,10 +93,9 @@ const HomePage = () => {
             setError(null);
 
             try {
-                const response = await api.get(`/products?lang=${i18n.language}`);
+                const response = await api.get(`/products?lang=${i18n.language}&size=40`);
                 const allProducts = response.data.content || response.data;
                 
-                // Tách list sản phẩm ra làm 2 mảng (Tối đa lấy 8 cái mỗi loại lên trang chủ)
                 const preOrders = allProducts.filter(p => p.status === 'PRE_ORDER').slice(0, 4);
                 const inStocks = allProducts.filter(p => p.status !== 'PRE_ORDER').slice(0, 8);
 
@@ -123,7 +118,6 @@ const HomePage = () => {
             <BannerSlider />
 
             <Container>
-                {/* Trust Section - Giữ nguyên của bạn */}
                 <Row className="mb-5 text-center g-4 mt-2">
                     {[
                         { icon: 'bi-box-seam', color: 'primary', title: t('home.trust1.title'), desc: t('home.trust1.desc') },
@@ -156,7 +150,6 @@ const HomePage = () => {
 
                 {!loading && !error && (
                     <>
-                        {/* SECTION 1: HOT PRE-ORDER */}
                         {preOrderProducts.length > 0 && (
                             <div className="mb-5">
                                 <div className="d-flex justify-content-between align-items-center mb-4 border-bottom border-warning pb-2">
@@ -175,7 +168,6 @@ const HomePage = () => {
                             </div>
                         )}
 
-                        {/* SECTION 2: HÀNG SẴN MỚI VỀ */}
                         <div className="mb-5">
                             <div className="d-flex justify-content-between align-items-center mb-4 border-bottom border-primary pb-2">
                                 <h3 className="fw-bold text-uppercase mb-0 text-primary">

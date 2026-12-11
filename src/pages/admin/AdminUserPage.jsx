@@ -142,9 +142,7 @@ const AdminUserPage = () => {
                                             >
                                                 {user.enabled ? "Khóa" : "Mở khóa"}
                                             </Button>
-                                            <Button variant="outline-danger" size="sm" onClick={() => handleDelete(user.id)}>
-                                                Xóa
-                                            </Button>
+                                            
                                         </>
                                     )}
                                 </td>
@@ -191,7 +189,7 @@ const AdminUserPage = () => {
                                 <Form.Select name="role" value={formData.role} onChange={handleInputChange}>
                                     <option value="ROLE_USER">Khách hàng (User)</option>
                                     <option value="ROLE_STAFF">Nhân viên (Staff)</option>
-                                    <option value="ROLE_ADMIN">Quản trị viên (Admin)</option>
+                                    
                                 </Form.Select>
                             </Form.Group>
                         </Modal.Body>

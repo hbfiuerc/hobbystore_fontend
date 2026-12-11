@@ -9,7 +9,7 @@ const AdminLayout = ({ children }) => {
         try {
             const saved = localStorage.getItem('admin_notifications');
             return saved ? JSON.parse(saved) : [];
-        } catch (error) {
+        } catch {
             return [];
         }
     });
@@ -24,6 +24,9 @@ const AdminLayout = ({ children }) => {
     useEffect(() => {
         const stompClient = new Client({
             webSocketFactory: () => new SockJS('http://localhost:8080/ws'),
+            connectHeaders: {
+                Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+            },
             onConnect: () => {
                 console.log("WebSocket Connected!");
                 stompClient.subscribe('/topic/admin-notifications', (message) => {
